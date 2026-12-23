@@ -30,16 +30,10 @@ const AXIS = "var(--color-faint)";
 interface TrendChartProps {
   points: ChartPoint[];
   height?: number;
-  /** Hide the rolling mean, for the small chart in the side panel. */
-  showMean?: boolean;
 }
 
 /** Solve times in recording order, with a rolling mean and a best-time marker. */
-export const TrendChart = memo(function TrendChart({
-  points,
-  height = 200,
-  showMean = true,
-}: TrendChartProps) {
+export const TrendChart = memo(function TrendChart({ points, height = 200 }: TrendChartProps) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const gradientId = useId().replace(/:/g, "");
 
@@ -54,12 +48,12 @@ export const TrendChart = memo(function TrendChart({
         style={{ height }}
         className="flex items-center justify-center rounded-xl border border-white/[0.055] bg-ink-950/40 px-3 text-center text-[11.5px] text-faint"
       >
-        Your trend appears after two solves.
+        Do two solves to see your trend.
       </div>
     );
   }
 
-  const pad = { left: 48, right: 14, top: 16, bottom: 24 };
+  const pad = { left: 62, right: 14, top: 16, bottom: 24 };
   const plotWidth = Math.max(1, width - pad.left - pad.right);
   const plotHeight = Math.max(1, height - pad.top - pad.bottom);
 
@@ -71,28 +65,33 @@ export const TrendChart = memo(function TrendChart({
   const span = max - min || 1;
   const padded = span * 0.12;
 
-  const x = (index: number) =>
-    points.length === 1
-      ? pad.left + plotWidth / 2
-      : pad.left + (index / (points.length - 1)) * plotWidth;
+  const x = (index: number) => pad.left + (index / (points.length - 1)) * plotWidth;
   const y = (value: number) =>
     pad.top + plotHeight - ((value - (min - padded)) / (span + padded * 2)) * plotHeight;
 
   const line = valid
     .map((point) => `${x(point.index - 1).toFixed(1)},${y(point.value).toFixed(1)}`)
     .join(" ");
-  const meanLine = showMean
-    ? points
-        .filter((point): point is ChartPoint & { mean: number } => point.mean !== null)
-        .map((point) => `${x(point.index - 1).toFixed(1)},${y(point.mean).toFixed(1)}`)
-        .join(" ")
-    : "";
+  const meanLine = points
+    .filter((point): point is ChartPoint & { mean: number } => point.mean !== null)
+    .map((point) => `${x(point.index - 1).toFixed(1)},${y(point.mean).toFixed(1)}`)
+    .join(" ");
 
   const best = valid.reduce((fastest, point) => (point.value < fastest.value ? point : fastest));
   const gridValues = [min - padded, min - padded + (span + padded * 2) / 2, max + padded];
 
-  const last = points[points.length - 1]!.index;
-  const middle = points[Math.floor((points.length - 1) / 2)]!.index;
+  // The fill follows the line, which starts late or ends early next to a DNF.
+  const firstX = x(valid[0]!.index - 1).toFixed(1);
+  const lastX = x(valid[valid.length - 1]!.index - 1).toFixed(1);
+
+  const last = points.length;
+  const middle = Math.ceil(last / 2);
+  const ticks = [
+    { index: 1, anchor: "start" as const },
+    // Two solves have no middle, and drawing one would print over the first.
+    ...(last > 2 ? [{ index: middle, anchor: "middle" as const }] : []),
+    { index: last, anchor: "end" as const },
+  ];
 
   return (
     <div ref={ref} className="w-full">
@@ -123,7 +122,7 @@ export const TrendChart = memo(function TrendChart({
               x={pad.left - 8}
               y={y(value) + 3}
               textAnchor="end"
-              fontSize={9.5}
+              fontSize={11}
               fill={AXIS}
               fontFamily="var(--font-mono)"
             >
@@ -133,21 +132,19 @@ export const TrendChart = memo(function TrendChart({
         ))}
 
         <polygon
-          points={`${pad.left},${pad.top + plotHeight} ${line} ${width - pad.right},${pad.top + plotHeight}`}
+          points={`${firstX},${pad.top + plotHeight} ${line} ${lastX},${pad.top + plotHeight}`}
           fill={`url(#${gradientId})`}
         />
 
-        {showMean ? (
-          <polyline
-            points={meanLine}
-            fill="none"
-            stroke="var(--color-accent-strong)"
-            strokeWidth={1.2}
-            strokeDasharray="3 3"
-            strokeLinecap="round"
-            opacity={0.65}
-          />
-        ) : null}
+        <polyline
+          points={meanLine}
+          fill="none"
+          stroke="var(--color-accent-strong)"
+          strokeWidth={1.2}
+          strokeDasharray="3 3"
+          strokeLinecap="round"
+          opacity={0.65}
+        />
 
         <polyline
           points={line}
@@ -171,13 +168,13 @@ export const TrendChart = memo(function TrendChart({
           </circle>
         ))}
 
-        {[1, middle, last].map((index, position) => (
+        {ticks.map(({ index, anchor }) => (
           <text
-            key={`${index}-${position}`}
+            key={index}
             x={x(index - 1)}
             y={height - 6}
-            textAnchor={position === 0 ? "start" : position === 2 ? "end" : "middle"}
-            fontSize={9.5}
+            textAnchor={anchor}
+            fontSize={11}
             fill={AXIS}
             fontFamily="var(--font-mono)"
           >
@@ -209,7 +206,7 @@ export const DistributionChart = memo(function DistributionChart({
         style={{ height }}
         className="flex items-center justify-center rounded-xl border border-white/[0.055] bg-ink-950/40 px-3 text-center text-[11.5px] text-faint"
       >
-        No valid solves to spread out yet.
+        No timed solves yet. DNFs aren't counted here.
       </div>
     );
   }
@@ -218,6 +215,8 @@ export const DistributionChart = memo(function DistributionChart({
   const plotWidth = Math.max(1, width - pad.left - pad.right);
   const plotHeight = Math.max(1, height - pad.top - pad.bottom);
   const highest = Math.max(...buckets.map((bucket) => bucket.count), 1);
+  // Whole numbers only: half a solve would be labelled as a full one.
+  const gridCounts = [...new Set([0, Math.ceil(highest / 2), highest])];
   const slot = plotWidth / buckets.length;
   const barWidth = Math.max(6, slot * 0.62);
 
@@ -229,7 +228,7 @@ export const DistributionChart = memo(function DistributionChart({
         role="img"
         aria-label={`Distribution of ${values.length} solves across ${buckets.length} time bands`}
       >
-        {[0, highest / 2, highest].map((value) => (
+        {gridCounts.map((value) => (
           <g key={value}>
             <line
               x1={pad.left}
@@ -242,11 +241,11 @@ export const DistributionChart = memo(function DistributionChart({
               x={pad.left - 8}
               y={pad.top + plotHeight - (value / highest) * plotHeight + 3}
               textAnchor="end"
-              fontSize={9.5}
+              fontSize={11}
               fill={AXIS}
               fontFamily="var(--font-mono)"
             >
-              {Math.round(value)}
+              {value}
             </text>
           </g>
         ))}
@@ -265,7 +264,7 @@ export const DistributionChart = memo(function DistributionChart({
                 fill="var(--color-accent)"
                 opacity={bucket.count > 0 ? 0.75 : 0.15}
               >
-                <title>{`${formatTime(bucket.from)} – ${formatTime(bucket.to)} · ${bucket.count} solve${
+                <title>{`${formatTime(bucket.from)} to ${formatTime(bucket.to)} · ${bucket.count} solve${
                   bucket.count === 1 ? "" : "s"
                 }`}</title>
               </rect>
@@ -284,7 +283,7 @@ export const DistributionChart = memo(function DistributionChart({
         <text
           x={pad.left}
           y={height - 6}
-          fontSize={9.5}
+          fontSize={11}
           fill={AXIS}
           fontFamily="var(--font-mono)"
           textAnchor="start"
@@ -294,7 +293,7 @@ export const DistributionChart = memo(function DistributionChart({
         <text
           x={width - pad.right}
           y={height - 6}
-          fontSize={9.5}
+          fontSize={11}
           fill={AXIS}
           fontFamily="var(--font-mono)"
           textAnchor="end"

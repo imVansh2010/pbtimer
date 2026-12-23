@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Check, Download, FileJson, RotateCcw, Upload } from "lucide-react";
 import { Modal } from "../ui/Modal";
+import { Tabs } from "../ui/Tabs";
 import { Toggle } from "../ui/Toggle";
+import { ShortcutList } from "../ShortcutList";
 import { Segmented } from "../ui/Segmented";
 import { Button } from "../ui/Button";
 import { cn } from "../../lib/cn";
 import { ACCENTS, accentById } from "../../lib/accents";
+import { HOLD_OPTIONS } from "../../lib/settings";
 import { parseImportFile } from "../../lib/import";
 import type { ImportGroup } from "../../lib/sessions";
 import type { Settings } from "../../lib/types";
@@ -31,16 +34,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
-
-const SHORTCUTS: Array<{ keys: string[]; action: string }> = [
-  { keys: ["space"], action: "Hold to arm, release to start" },
-  { keys: ["any"], action: "Stop a running solve" },
-  { keys: ["N"], action: "New scramble" },
-  { keys: ["2"], action: "Mark last solve +2" },
-  { keys: ["D"], action: "Mark last solve DNF" },
-  { keys: ["del"], action: "Delete last solve" },
-  { keys: ["esc"], action: "Cancel inspection / close dialog" },
-];
 
 export function SettingsDialog({
   open,
@@ -69,7 +62,7 @@ export function SettingsDialog({
     event.target.value = "";
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
-      setImportResult({ tone: "bad", text: "That file is too large for a solve log." });
+      setImportResult({ tone: "bad", text: "That file is too big. The limit is 8 MB." });
       return;
     }
     try {
@@ -81,12 +74,12 @@ export function SettingsDialog({
       const { sessions, added, duplicates } = onImport(parsed.groups);
       const parts =
         added === 0
-          ? [`Every solve in that file is already here`]
+          ? ["You already have every solve in that file"]
           : [
               `${added} solve${added === 1 ? "" : "s"} imported into ${sessions} new session${
                 sessions === 1 ? "" : "s"
               }`,
-              ...(duplicates > 0 ? [`${duplicates} already here`] : []),
+              ...(duplicates > 0 ? [`${duplicates} you already had`] : []),
             ];
       if (parsed.rejected > 0) parts.push(`${parsed.rejected} skipped`);
       setImportResult({ tone: "good", text: `${parts.join(" · ")}.` });
@@ -97,79 +90,32 @@ export function SettingsDialog({
       });
     }
   }
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const accent = accentById(settings.accent);
-
-  function selectTab(index: number) {
-    const next = TABS[(index + TABS.length) % TABS.length]!;
-    setTab(next.id);
-    tabRefs.current[TABS.findIndex((entry) => entry.id === next.id)]?.focus();
-  }
-
-  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      selectTab(index + 1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      selectTab(index - 1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      selectTab(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      selectTab(TABS.length - 1);
-    }
-  }
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Settings"
-      description="Timer settings and your data."
+      description="Change how the timer works and manage your solves."
       size="md"
       titleSize="lg"
     >
-      <div
-        role="tablist"
-        aria-label="Settings sections"
-        className="mb-4 flex gap-1 rounded-xl border border-white/[0.06] bg-ink-950/60 p-1"
-      >
-        {TABS.map((entry, index) => {
-          const selected = entry.id === tab;
-          return (
-            <button
-              key={entry.id}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              type="button"
-              role="tab"
-              id={`settings-tab-${entry.id}`}
-              aria-selected={selected}
-              aria-controls={`settings-panel-${entry.id}`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setTab(entry.id)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
-              className={cn(
-                "flex-1 cursor-pointer rounded-[8px] px-2 py-1 text-[13px] font-medium transition-colors pointer-coarse:py-2",
-                selected
-                  ? "bg-white/[0.07] text-chalk shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                  : "text-faint hover:bg-white/[0.035] hover:text-chalk-dim",
-              )}
-            >
-              {entry.label}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs
+        id="settings"
+        label="Settings sections"
+        tabs={TABS}
+        value={tab}
+        onChange={setTab}
+        className="mb-4 rounded-xl border border-white/[0.06] bg-ink-950/60 p-1"
+        tabClassName="flex-1 px-2 text-[13px] sm:py-1.5 sm:text-[14.5px]"
+      />
 
       <div
         role="tabpanel"
         id={`settings-panel-${tab}`}
         aria-labelledby={`settings-tab-${tab}`}
-        className="min-h-[242px]"
+        className="min-h-[242px] sm:min-h-[400px]"
       >
         {tab === "appearance" ? (
           <section>
@@ -179,8 +125,8 @@ export function SettingsDialog({
               </h3>
               <span className="text-[12px] text-faint">{accent.label}</span>
             </div>
-            <p className="mb-6 text-[13px] leading-[1.5] text-faint">
-              Colours buttons, highlights, the timer glow and the trend line.
+            <p className="mb-6 text-[13px] leading-[1.5] text-faint sm:text-[14.5px]">
+              Used for buttons, highlights and charts.
             </p>
             <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-4">
               {ACCENTS.map((option) => {
@@ -221,41 +167,37 @@ export function SettingsDialog({
             {typeInAvailable ? (
               <Toggle
                 label="Type your time in"
-                description="Type a time and press Enter. Bare digits count as milliseconds."
+                description="For when you time with something else. Type 12.34 or 1:02.34 and press Enter. Without a dot, the number is read as milliseconds."
                 checked={settings.typeInTime}
                 onChange={(typeInTime) => onChange({ typeInTime })}
               />
             ) : null}
             <Toggle
               label="WCA inspection"
-              description="15-second countdown before each solve. Over 15s is +2, over 17s a DNF."
+              description="Get 15 seconds to look at the cube before each solve. Going over is a +2, and 17 seconds is a DNF."
               checked={settings.inspection}
               onChange={(inspection) => onChange({ inspection })}
             />
             <Toggle
               label="Hide the time while solving"
-              description="Digits stay blank while you solve and appear when you stop."
+              description="You'll see your time when you stop."
               checked={settings.hideRunningTime}
               onChange={(hideRunningTime) => onChange({ hideRunningTime })}
             />
             <div className="flex flex-wrap items-center justify-between gap-4 py-3.5">
               <div className="min-w-0">
-                <div className="text-[14px] font-medium text-chalk">Hold to arm</div>
-                <p className="mt-1 text-[12.5px] leading-[1.5] text-faint">
-                  How long to hold before the timer turns green.
+                <div className="text-[14px] font-medium text-chalk sm:text-[15.5px]">
+                  Hold to arm
+                </div>
+                <p className="mt-1 text-[12.5px] leading-[1.5] text-faint sm:text-[14px]">
+                  How long you hold before the timer turns green.
                 </p>
               </div>
               <Segmented
                 label="Hold duration"
-                size="sm"
                 value={String(settings.holdMs)}
                 onChange={(value) => onChange({ holdMs: Number(value) })}
-                options={[
-                  { value: "200", label: "0.2s" },
-                  { value: "300", label: "0.3s" },
-                  { value: "400", label: "0.4s" },
-                  { value: "600", label: "0.6s" },
-                ]}
+                options={HOLD_OPTIONS.map((ms) => ({ value: String(ms), label: `${ms / 1000}s` }))}
               />
             </div>
           </section>
@@ -264,19 +206,19 @@ export function SettingsDialog({
         {tab === "data" ? (
           <section>
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="default" size="sm" onClick={onExport}>
+              <Button variant="default" size="md" onClick={onExport}>
                 <Download className="size-3.5" aria-hidden="true" />
                 Export log
               </Button>
-              <Button variant="outline" size="sm" onClick={onBackup}>
+              <Button variant="outline" size="md" onClick={onBackup}>
                 <FileJson className="size-3.5" aria-hidden="true" />
                 Back up
               </Button>
-              <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+              <Button variant="outline" size="md" onClick={() => fileRef.current?.click()}>
                 <Upload className="size-3.5" aria-hidden="true" />
                 Import
               </Button>
-              <Button variant="danger" size="sm" onClick={onReset}>
+              <Button variant="danger" size="md" onClick={onReset}>
                 <RotateCcw className="size-3.5" aria-hidden="true" />
                 Reset
               </Button>
@@ -304,41 +246,20 @@ export function SettingsDialog({
               </p>
             ) : null}
 
-            <p className="mt-4 text-[13px] leading-[1.6] text-faint">
-              <strong className="font-medium text-chalk-dim">Export log</strong> writes a readable
-              .txt grouped by session;{" "}
-              <strong className="font-medium text-chalk-dim">Back up</strong> writes a .json with
-              the sessions and every solve. Import takes either file and puts the solves into new
-              sessions, away from the one you are timing.
+            <p className="mt-4 text-[13px] leading-[1.6] sm:text-[14.5px] text-faint">
+              <strong className="font-medium text-chalk-dim">Export log</strong> makes a text file
+              you can read. <strong className="font-medium text-chalk-dim">Back up</strong> saves
+              everything as a .json file. You can import either one, and the solves go into new
+              sessions.
             </p>
-            <p className="mt-2.5 text-[13px] leading-[1.6] text-faint">
-              Everything lives in this browser; nothing is uploaded. Back up regularly — clearing
-              site data deletes the local copy.
+            <p className="mt-2.5 text-[13px] leading-[1.6] sm:text-[14.5px] text-faint">
+              Your solves are only saved in this browser. If you clear its site data they're gone,
+              so back up now and then.
             </p>
           </section>
         ) : null}
 
-        {tab === "keys" ? (
-          <section>
-            <ul className="space-y-3 sm:space-y-2.5">
-              {SHORTCUTS.map((shortcut) => (
-                <li key={shortcut.action} className="flex items-center gap-3">
-                  <span className="flex w-[88px] shrink-0 items-center gap-1 sm:w-[92px]">
-                    {shortcut.keys.map((key) => (
-                      <kbd key={key} className="kbd">
-                        {key}
-                      </kbd>
-                    ))}
-                  </span>
-                  <span className="text-[13px] leading-[1.5] text-muted">{shortcut.action}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-[12.5px] leading-[1.5] text-faint">
-              Any key stops a running solve, even when a button has focus.
-            </p>
-          </section>
-        ) : null}
+        {tab === "keys" ? <ShortcutList /> : null}
       </div>
     </Modal>
   );

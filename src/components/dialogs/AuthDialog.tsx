@@ -356,7 +356,7 @@ export function AuthDialog({ open, onClose, auth }: AuthDialogProps) {
 
         {auth.recovery ? null : (
           <p className="text-center text-[10.5px] leading-4 text-faint/80">
-            No account needed — everything still saves in this browser.
+            You don't need an account. Your solves are saved in this browser either way.
           </p>
         )}
       </div>

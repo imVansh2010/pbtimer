@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { cn } from "../lib/cn";
 import { fitDigits } from "../lib/fit";
 import { parseTypedTime } from "../lib/format";
@@ -20,8 +20,6 @@ interface TypeInTimerProps {
 export function TypeInTimer({ inputRef, onSubmit, disabled = false }: TypeInTimerProps) {
   const [text, setText] = useState("");
   const [error, setError] = useState(false);
-  const fallbackRef = useRef<HTMLInputElement>(null);
-  const ref = inputRef ?? fallbackRef;
 
   function submit() {
     const ms = parseTypedTime(text);
@@ -32,7 +30,7 @@ export function TypeInTimer({ inputRef, onSubmit, disabled = false }: TypeInTime
     onSubmit(ms);
     setText("");
     setError(false);
-    ref.current?.focus();
+    inputRef.current?.focus();
   }
 
   return (
@@ -44,7 +42,7 @@ export function TypeInTimer({ inputRef, onSubmit, disabled = false }: TypeInTime
       className="w-full"
     >
       <input
-        ref={ref}
+        ref={inputRef}
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -52,10 +50,7 @@ export function TypeInTimer({ inputRef, onSubmit, disabled = false }: TypeInTime
         }}
         onKeyDown={(event) => {
           event.stopPropagation();
-          if (event.key === "Enter") {
-            event.preventDefault();
-            submit();
-          } else if (event.key === "Escape") {
+          if (event.key === "Escape") {
             setText("");
             setError(false);
           }
@@ -87,7 +82,7 @@ export function TypeInTimer({ inputRef, onSubmit, disabled = false }: TypeInTime
           error ? "text-bad" : "text-transparent",
         )}
       >
-        {error ? "not a time — try 12.34 or 1234" : "time"}
+        {error ? "not a time, try 12.34 or 1:02.34" : "time"}
       </p>
     </form>
   );

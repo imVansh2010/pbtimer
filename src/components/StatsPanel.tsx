@@ -164,7 +164,7 @@ function TrendChart({ values }: { values: number[] }) {
         </svg>
       ) : (
         <div className="flex h-full items-center text-[10.5px] text-faint">
-          Your trend appears after two solves.
+          Do two solves to see your trend.
         </div>
       )}
     </div>

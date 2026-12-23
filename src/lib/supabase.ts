@@ -38,10 +38,3 @@ export interface SolveRow {
   updated_at: string;
   deleted_at: string | null;
 }
-
-export interface PreferencesRow {
-  user_id: string;
-  settings: unknown;
-  puzzle: string;
-  updated_at: string;
-}

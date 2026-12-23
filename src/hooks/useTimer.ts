@@ -48,6 +48,8 @@ export function useTimer(options: UseTimerOptions) {
   const inspectAt = useRef(0);
   const penaltyRef = useRef<Penalty>("ok");
   const ignoreRelease = useRef(false);
+  /** Space went down on the timer, so its keyup belongs to the timer too. */
+  const spaceHeld = useRef(false);
   /** Currently displayed whole second of inspection, to avoid idle re-renders. */
   const shownSecond = useRef<number | null>(null);
 
@@ -87,6 +89,18 @@ export function useTimer(options: UseTimerOptions) {
     }
   }
 
+  /** Unwinds a press that has not started anything yet. */
+  const disarm = useCallback(() => {
+    if (holdTimer.current !== null) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    if (statusRef.current === "holding" || statusRef.current === "ready") {
+      statusRef.current = "idle";
+      setStatus("idle");
+    }
+  }, []);
+
   function startLoop() {
     if (raf.current !== null) return;
     raf.current = requestAnimationFrame(tick);
@@ -114,12 +128,15 @@ export function useTimer(options: UseTimerOptions) {
   }
 
   /**
-   * `swallowRelease` is for the press that stopped the clock — the pointer up
+   * `swallowRelease` is for the press that stopped the clock: the pointer up
    * or space keyup that belongs to it must not start a new attempt. Any other
    * key stops without a release of its own, so nothing is swallowed.
+   *
+   * Times are whole milliseconds, cut rather than rounded, so the stored value
+   * always matches the digits on screen and survives an export unchanged.
    */
   function stopRun(swallowRelease = true) {
-    const ms = performance.now() - startAt.current;
+    const ms = Math.floor(performance.now() - startAt.current);
     if (ms < 40) return;
 
     stopLoop();
@@ -187,6 +204,10 @@ export function useTimer(options: UseTimerOptions) {
     if (holdTimer.current !== null) return;
 
     setPhase("holding");
+    // The first press only opens inspection, however long it is held. Arming
+    // here would let a slow tap start the solve with no inspection at all.
+    if (current.inspection && !inspectingRef.current) return;
+
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null;
       if (statusRef.current === "holding") {
@@ -236,27 +257,13 @@ export function useTimer(options: UseTimerOptions) {
    */
   const abortPress = useCallback(() => {
     ignoreRelease.current = false;
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    if (statusRef.current === "holding" || statusRef.current === "ready") {
-      setPhase("idle");
-    }
-  }, []);
-
+    disarm();
+  }, [disarm]);
   const cancelInspection = useCallback(() => {
     const wasInspecting = inspectingRef.current;
-    const wasArmed = statusRef.current === "holding" || statusRef.current === "ready";
-    if (!wasInspecting && !wasArmed) return;
-
     // A press that is still waiting to arm must not survive the cancel, or the
     // timer would turn green a moment later with no attempt behind it.
-    if (holdTimer.current !== null) {
-      window.clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    if (wasArmed) setPhase("idle");
+    disarm();
     if (!wasInspecting) return;
 
     inspectingRef.current = false;
@@ -267,19 +274,19 @@ export function useTimer(options: UseTimerOptions) {
     setInspectionLeft(null);
     setElapsed(0);
     liveCentis.current = 0;
-  }, []);
-
+  }, [disarm]);
+  /** Clears a finished time once the solve behind it is no longer on screen. */
+  const resetDisplay = useCallback(() => {
+    if (statusRef.current === "running" || inspectingRef.current) return;
+    disarm();
+    liveCentis.current = 0;
+    setElapsed(0);
+    setPhase("idle");
+  }, [disarm]);
   // Opening a dialog must not leave the timer half-armed.
   useEffect(() => {
-    if (options.active) return;
-    if (holdTimer.current !== null) {
-      clearTimeout(holdTimer.current);
-      holdTimer.current = null;
-    }
-    if (statusRef.current === "holding" || statusRef.current === "ready") {
-      setPhase("idle");
-    }
-  }, [options.active]);
+    if (!options.active) disarm();
+  }, [options.active, disarm]);
 
   // Space starts an attempt; any other key ends a running one.
   useEffect(() => {
@@ -299,12 +306,13 @@ export function useTimer(options: UseTimerOptions) {
       if (event.code === "Space") {
         event.preventDefault();
         if (event.repeat) return;
+        spaceHeld.current = true;
         pressRef.current();
         return;
       }
 
       // Reaching for a key is the reflex that stops a solve, so every key does
-      // it — not just space. Modifiers alone do not count.
+      // it, not just space. Modifiers alone do not count.
       if (event.repeat || MODIFIER_KEYS.has(event.key)) return;
       if (statusRef.current !== "running") return;
       event.preventDefault();
@@ -312,21 +320,18 @@ export function useTimer(options: UseTimerOptions) {
     }
 
     function onKeyUp(event: KeyboardEvent) {
-      if (event.code !== "Space" || isTextInput(event.target)) return;
-      if (optionsRef.current.active) event.preventDefault();
+      // A space that went down in a menu is that menu's click, not a release.
+      if (event.code !== "Space" || !spaceHeld.current) return;
+      spaceHeld.current = false;
+      event.preventDefault();
       releaseRef.current();
     }
 
     function onBlur() {
       // A lost keyup must not leave the next press swallowed.
+      spaceHeld.current = false;
       ignoreRelease.current = false;
-      if (holdTimer.current !== null) {
-        clearTimeout(holdTimer.current);
-        holdTimer.current = null;
-      }
-      if (statusRef.current === "holding" || statusRef.current === "ready") {
-        setPhase("idle");
-      }
+      disarm();
     }
 
     window.addEventListener("keydown", onKeyDown);
@@ -337,8 +342,7 @@ export function useTimer(options: UseTimerOptions) {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, []);
-
+  }, [disarm]);
   useEffect(() => {
     return () => {
       stopLoop();
@@ -357,5 +361,6 @@ export function useTimer(options: UseTimerOptions) {
     abortPress,
     startInspection,
     cancelInspection,
+    resetDisplay,
   };
 }

@@ -41,7 +41,7 @@ export function ExportDialog({
       title="Export solves"
       description={`${solveCount} solve${solveCount === 1 ? "" : "s"} in ${sessionCount} session${
         sessionCount === 1 ? "" : "s"
-      }, as a readable log. Import it back as new sessions.`}
+      }. You can import this file again later.`}
       size="lg"
       footer={
         <>
@@ -63,7 +63,7 @@ export function ExportDialog({
               <Copy className="size-3.5" aria-hidden="true" />
             )}
             {copied ? "Copied" : "Copy"}
-          </Button>{" "}
+          </Button>
           <Button variant="outline" size="md" onClick={onBackup}>
             <FileJson className="size-3.5" aria-hidden="true" />
             Backup .json
@@ -80,7 +80,7 @@ export function ExportDialog({
         </>
       }
     >
-      <pre className="max-h-[46dvh] overflow-auto rounded-xl border border-white/[0.055] bg-ink-950/60 p-3 font-mono text-[10.5px] leading-5 text-muted">
+      <pre className="max-h-[46dvh] sm:max-h-[56dvh] overflow-auto rounded-xl border border-white/[0.055] bg-ink-950/60 p-3 font-mono text-[10.5px] leading-5 sm:text-[12.5px] text-muted">
         {text}
       </pre>
     </Modal>

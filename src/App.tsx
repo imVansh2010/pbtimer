@@ -122,11 +122,13 @@ function isSolve(value: unknown): value is Solve {
   );
 }
 
+function readSolves(): Solve[] {
+  const stored = readStore<unknown>(STORAGE_KEYS.solves, []);
+  return Array.isArray(stored) ? stored.filter(isSolve) : [];
+}
+
 export default function App() {
-  const [solves, setSolves] = useState<Solve[]>(() => {
-    const stored = readStore<unknown>(STORAGE_KEYS.solves, []);
-    return Array.isArray(stored) ? stored.filter(isSolve) : [];
-  });
+  const [solves, setSolves] = useState<Solve[]>(readSolves);
 
   const [sessions, setSessions] = useState<Session[]>(readSessions);
   const [activeByPuzzle, setActiveByPuzzle] = useState<Record<string, string>>(readActiveSessions);
@@ -209,6 +211,26 @@ export default function App() {
   useEffect(() => {
     writeStore(STORAGE_KEYS.sessions, sessions);
   }, [sessions]);
+
+  // Each tab saves its whole list, so without this a second tab would overwrite
+  // the solves done in the first. Solves and sessions arrive as separate events;
+  // waiting for both keeps one from being read without the other.
+  useEffect(() => {
+    let timer: number | undefined;
+    function onStorage(event: StorageEvent) {
+      if (event.key !== STORAGE_KEYS.solves && event.key !== STORAGE_KEYS.sessions) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setSolves(readSolves());
+        setSessions(readSessions());
+      }, 50);
+    }
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
 
   useEffect(() => {
     writeStore(STORAGE_KEYS.activeSessions, activeByPuzzle);
@@ -384,7 +406,15 @@ export default function App() {
     active: !modalOpen && !typedMode,
     onSolveComplete: handleComplete,
   });
-  const { cancelInspection } = timer;
+  const { cancelInspection, resetDisplay } = timer;
+
+  /** The solve on the timer and any pending undo belong to a view being left. */
+  const leaveView = useCallback(() => {
+    setSettledId(null);
+    setDeletedSettled(false);
+    setUndoBuffer(null);
+    resetDisplay();
+  }, [resetDisplay]);
 
   /**
    * From the first press until the solve is recorded, everything except the
@@ -454,7 +484,11 @@ export default function App() {
 
       // A delete is easy to misclick, so it stays reversible for a few seconds.
       if (removed.length > 0) {
-        setUndoBuffer({ solves: removed, settledId: removedSettled });
+        // Deletes in quick succession share one undo, so none of them is lost.
+        setUndoBuffer((previous) => ({
+          solves: [...(previous?.solves ?? []), ...removed],
+          settledId: removedSettled ?? previous?.settledId ?? null,
+        }));
         if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
         undoTimer.current = window.setTimeout(() => {
           undoTimer.current = null;
@@ -475,13 +509,14 @@ export default function App() {
     setSolves((previous) =>
       [...previous, ...restored].sort((a, b) => b.date - a.date).slice(0, MAX_SOLVES),
     );
-    if (undoBuffer.settledId) {
+    // Only while its time is still on screen; a newer solve keeps the timer.
+    if (undoBuffer.settledId && deletedSettled) {
       setSettledId(undoBuffer.settledId);
       setDeletedSettled(false);
     }
     solveRestored(restored);
     setUndoBuffer(null);
-  }, [undoBuffer, solveRestored]);
+  }, [undoBuffer, deletedSettled, solveRestored]);
 
   const deleteSolve = useCallback((id: string) => deleteSolves([id]), [deleteSolves]);
 
@@ -495,15 +530,12 @@ export default function App() {
 
   const changePuzzle = useCallback(
     (next: PuzzleId) => {
+      if (next === puzzle) return;
       setPuzzle(next);
-      // The panel now shows another event, so the settled solve and any pending
-      // undo belong to a view that is no longer on screen.
-      setSettledId(null);
-      setDeletedSettled(false);
-      setUndoBuffer(null);
+      leaveView();
       preferencesChanged();
     },
-    [preferencesChanged],
+    [puzzle, leaveView, preferencesChanged],
   );
 
   /** Finishes the open session and opens a fresh one for the same event. */
@@ -511,19 +543,18 @@ export default function App() {
     const session = createSession(puzzle, sessions);
     setSessions((previous) => [...previous, session]);
     setActiveByPuzzle((previous) => ({ ...previous, [puzzle]: session.id }));
-    setSettledId(null);
-    setDeletedSettled(false);
-    setUndoBuffer(null);
-  }, [puzzle, sessions]);
+    leaveView();
+  }, [puzzle, sessions, leaveView]);
 
-  const openSession = useCallback((session: Session) => {
-    setPuzzle(session.puzzle);
-    setActiveByPuzzle((previous) => ({ ...previous, [session.puzzle]: session.id }));
-    setSettledId(null);
-    setDeletedSettled(false);
-    setUndoBuffer(null);
-    setDialog(null);
-  }, []);
+  const openSession = useCallback(
+    (session: Session) => {
+      setPuzzle(session.puzzle);
+      setActiveByPuzzle((previous) => ({ ...previous, [session.puzzle]: session.id }));
+      leaveView();
+      setDialog(null);
+    },
+    [leaveView],
+  );
 
   const renameSession = useCallback((session: Session, name: string) => {
     const cleaned = cleanSessionName(name, session.name);
@@ -537,9 +568,12 @@ export default function App() {
       const owned = solvesOfSession(solves, session.id);
       setConfirmation({
         title: `Delete ${session.name}?`,
-        description: `Deletes the ${owned.length} solve${owned.length === 1 ? "" : "s"} in ${
-          session.name
-        } (${puzzleById(session.puzzle).label}). Export first if you want a copy.`,
+        description:
+          owned.length === 0
+            ? "This session has no solves in it."
+            : `This also deletes the ${owned.length} ${puzzleById(session.puzzle).label} solve${
+                owned.length === 1 ? "" : "s"
+              } in it. You can't undo this, so export first if you want a copy.`,
         confirmLabel: "Delete session",
         action: () => {
           const removedSettled =
@@ -559,23 +593,32 @@ export default function App() {
     [solves, settledId, solveDeleted],
   );
 
+  /** The list's own button only touches the session it is showing. */
+  const requestClearSession = useCallback(() => {
+    const count = sessionSolves.length;
+    setConfirmation({
+      title: `Clear ${activeSession?.name ?? "this session"}?`,
+      description: `This deletes the ${count} solve${count === 1 ? "" : "s"} in this session. Your other sessions aren't touched.`,
+      confirmLabel: "Clear session",
+      action: () => deleteSolves(sessionSolves.map((solve) => solve.id)),
+    });
+  }, [activeSession, sessionSolves, deleteSolves]);
+
   const requestReset = useCallback(() => {
     setConfirmation({
       title: "Reset everything?",
       description:
-        "Deletes every solve and session in this browser, for good. Export first if you want to keep a copy.",
+        "This deletes all your solves and sessions, for every event. You can't undo it, so export first if you want a copy.",
       confirmLabel: "Reset everything",
       action: () => {
         setSolves([]);
         setSessions([]);
         setActiveByPuzzle({});
-        setSettledId(null);
-        setDeletedSettled(false);
-        setUndoBuffer(null);
+        leaveView();
         clearCloud();
       },
     });
-  }, [clearCloud]);
+  }, [clearCloud, leaveView]);
 
   const importSolveGroups = useCallback(
     (groups: ImportGroup[]) => {
@@ -583,6 +626,7 @@ export default function App() {
       if (result.added > 0) {
         setSessions(result.sessions);
         setSolves(result.solves);
+        leaveView();
         // Show what arrived: open the first imported session of its event.
         const first = result.created[0];
         if (first) {
@@ -597,7 +641,7 @@ export default function App() {
         duplicates: result.duplicates,
       };
     },
-    [sessions, solves],
+    [sessions, solves, leaveView],
   );
 
   const backup = useCallback(
@@ -645,12 +689,13 @@ export default function App() {
         return;
       }
 
-      if (!lastSolve) return;
+      // A held key must not eat its way through the session.
+      if (!lastSolve || event.repeat) return;
 
       if (event.key === "2") {
-        applyPenalty(lastSolve.id, "plus2");
+        applyPenalty(lastSolve.id, lastSolve.penalty === "plus2" ? "ok" : "plus2");
       } else if (key === "d") {
-        applyPenalty(lastSolve.id, "dnf");
+        applyPenalty(lastSolve.id, lastSolve.penalty === "dnf" ? "ok" : "dnf");
       } else if (event.key === "Delete") {
         deleteSolve(lastSolve.id);
       }
@@ -660,23 +705,15 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen, lastSolve, focusing, nextScramble, applyPenalty, deleteSolve, cancelInspection]);
 
+  // Hidden during an attempt, so it only ever covers what to do before one.
   const hint = (() => {
     if (typedMode) return "Type a time, then press Enter";
-    if (timer.inspecting) {
-      if (timer.status === "ready") return "Release to start the solve";
-      return touch ? "Hold until the timer turns green" : "Hold space until the timer turns green";
+    if (!settings.inspection) {
+      return touch ? "Hold anywhere, then release to start" : "Hold space, then release to start";
     }
-    if (timer.status === "running") return touch ? "Tap anywhere to stop" : "Press any key to stop";
-    if (timer.status === "ready") return "Release to start";
-    if (timer.status === "holding") return "Keep holding…";
-    if (timer.status === "stopped") {
-      return touch ? "Tap anywhere for the next solve" : "Press space for the next solve";
-    }
-    if (settings.inspection) {
-      return touch ? "Tap anywhere to begin inspection" : "Tap space to begin inspection";
-    }
-    return touch ? "Hold anywhere to arm, release to start" : "Hold space to arm, release to start";
+    return touch ? "Tap anywhere to start inspection" : "Press space to start inspection";
   })();
+
   // A dialog would cover a running timer and leave it unstoppable.
   const openDialog = useCallback(
     (next: DialogId) => {
@@ -998,7 +1035,7 @@ export default function App() {
             onPenalty={applyPenalty}
             onDelete={deleteSolve}
             onDeleteMany={deleteSolves}
-            onReset={requestReset}
+            onClear={requestClearSession}
             undo={undoBuffer ? { count: undoBuffer.solves.length } : null}
             onUndo={undoDelete}
           />

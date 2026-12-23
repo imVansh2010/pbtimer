@@ -1,13 +1,16 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { Tabs } from "../ui/Tabs";
 import { Segmented } from "../ui/Segmented";
 import { cn } from "../../lib/cn";
 import { fitDigits } from "../../lib/fit";
-import { formatDate, formatStat, formatTime, formatTotalTime } from "../../lib/format";
+import { formatDate, formatStat, formatTotalTime } from "../../lib/format";
 import {
+  bestSingle,
   computeStats,
+  meanOf,
   medianOfValues,
   trendSeries,
   validTimes,
@@ -20,18 +23,18 @@ import type { PuzzleId, Session, Solve } from "../../lib/types";
 
 const TABS = [
   { id: "overview", label: "Overview" },
-  { id: "averages", label: "Averages" },
-  { id: "trend", label: "Trend" },
-  { id: "distribution", label: "Spread" },
+  { id: "charts", label: "Charts" },
   { id: "sessions", label: "Sessions" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
-type Scope = "session" | "event";
+type Scope = "session" | "all";
 
-interface StatsDialogProps {
-  open: boolean;
-  onClose: () => void;
+interface StatsContentProps {
+  tab: TabId;
+  setTab: (tab: TabId) => void;
+  scope: Scope;
+  setScope: (scope: Scope) => void;
   sessions: Session[];
   solves: Solve[];
   puzzle: PuzzleId;
@@ -42,9 +45,43 @@ interface StatsDialogProps {
   onRenameSession: (session: Session, name: string) => void;
 }
 
-export function StatsDialog({
-  open,
-  onClose,
+interface StatsDialogProps extends Omit<
+  StatsContentProps,
+  "tab" | "setTab" | "scope" | "setScope"
+> {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function StatsDialog({ open, onClose, ...content }: StatsDialogProps) {
+  // Kept here so the dialog reopens where it was left.
+  const [tab, setTab] = useState<TabId>("overview");
+  const [scope, setScope] = useState<Scope>("session");
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Statistics"
+      description={
+        tab === "sessions"
+          ? "Your sessions for every event."
+          : `Your ${puzzleById(content.puzzle).label} solves.`
+      }
+      size="xl"
+      titleSize="lg"
+    >
+      <StatsContent {...content} tab={tab} setTab={setTab} scope={scope} setScope={setScope} />
+    </Modal>
+  );
+}
+
+/** Its own component so none of this is computed while the dialog is closed. */
+function StatsContent({
+  tab,
+  setTab,
+  scope,
+  setScope,
   sessions,
   solves,
   puzzle,
@@ -53,207 +90,53 @@ export function StatsDialog({
   onNewSession,
   onDeleteSession,
   onRenameSession,
-}: StatsDialogProps) {
-  const [tab, setTab] = useState<TabId>("overview");
-  const [scope, setScope] = useState<Scope>("session");
-  const tabListId = useId();
-
-  const eventLabel = puzzleById(puzzle).short;
-  const sessionSolves = useMemo(
-    () => solvesOfSession(solves, activeSession?.id),
-    [solves, activeSession],
+}: StatsContentProps) {
+  // With no session yet there is nothing to narrow down to.
+  const shownScope: Scope = activeSession ? scope : "all";
+  const scoped = useMemo(
+    () =>
+      shownScope === "session"
+        ? solvesOfSession(solves, activeSession?.id)
+        : solves.filter((solve) => solve.puzzle === puzzle),
+    [shownScope, solves, activeSession, puzzle],
   );
-  const eventSolves = useMemo(
-    () => solves.filter((solve) => solve.puzzle === puzzle),
-    [solves, puzzle],
-  );
-
-  // A scope of "session" is meaningless without one, so it falls back to the event.
-  const effectiveScope: Scope = scope === "session" && !activeSession ? "event" : scope;
-  const scoped = effectiveScope === "session" ? sessionSolves : eventSolves;
-
-  // The scoped stats are one of these two, so they are computed once and reused.
-  const sessionStats = useMemo(() => computeStats(sessionSolves), [sessionSolves]);
-  const eventStats = useMemo(() => computeStats(eventSolves), [eventSolves]);
-  const stats = effectiveScope === "session" ? sessionStats : eventStats;
-  const series = useMemo(() => trendSeries(scoped, 5), [scoped]);
-  const times = useMemo(() => validTimes(scoped), [scoped]);
-  const median = useMemo(() => medianOfValues(times), [times]);
-
-  const scopeLabel =
-    effectiveScope === "session" ? (activeSession?.name ?? "This session") : `All ${eventLabel}`;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Statistics"
-      description="The open session, or the whole event."
-      size="xl"
-      titleSize="lg"
-    >
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div
-          role="tablist"
-          aria-label="Statistics sections"
-          id={tabListId}
-          className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 sm:pb-0"
-        >
-          {TABS.map((entry) => {
-            const selected = entry.id === tab;
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                role="tab"
-                id={`${tabListId}-${entry.id}`}
-                aria-selected={selected}
-                aria-controls={`stats-panel-${entry.id}`}
-                onClick={() => setTab(entry.id)}
-                className={cn(
-                  "shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[12.5px] font-medium transition-colors pointer-coarse:py-2",
-                  selected
-                    ? "bg-white/[0.07] text-chalk shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                    : "text-faint hover:bg-white/[0.035] hover:text-chalk-dim",
-                )}
-              >
-                {entry.label}
-              </button>
-            );
-          })}
-        </div>
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
+        <Tabs
+          id="stats"
+          label="Statistics sections"
+          tabs={TABS}
+          value={tab}
+          onChange={setTab}
+          tabClassName="px-2.5 text-[12.5px] sm:px-3.5 sm:py-1.5 sm:text-[14.5px]"
+        />
 
         {tab === "sessions" ? (
           <Button variant="default" size="sm" onClick={onNewSession}>
             <Plus className="size-3.5" aria-hidden="true" />
             New session
           </Button>
-        ) : (
+        ) : activeSession ? (
           <Segmented
-            label="Statistics scope"
-            size="lg"
-            value={effectiveScope}
-            onChange={(value) => setScope(value)}
-            className="w-full [&>button]:flex-1 sm:w-auto sm:[&>button]:flex-none"
+            label="Which solves to show"
+            value={shownScope}
+            onChange={setScope}
             options={[
-              ...(activeSession ? [{ value: "session" as const, label: "Session" }] : []),
-              { value: "event" as const, label: eventLabel },
+              { value: "session", label: "Session" },
+              { value: "all", label: "All time" },
             ]}
           />
-        )}
+        ) : null}
       </div>
 
       <div
         role="tabpanel"
         id={`stats-panel-${tab}`}
-        aria-labelledby={`${tabListId}-${tab}`}
-        className="space-y-3"
+        aria-labelledby={`stats-tab-${tab}`}
+        className="sm:min-h-[560px]"
       >
-        {tab === "overview" ? (
-          <>
-            <SessionComparison
-              puzzleLabel={puzzleById(puzzle).short}
-              sessionName={activeSession?.name ?? "No session yet"}
-              session={sessionStats}
-              event={eventStats}
-            />
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <Figure
-                label="Solves"
-                value={String(stats.count)}
-                hint={`${stats.validCount} valid`}
-              />
-              <Figure label="DNF rate" value={dnfRate(stats)} hint={`${stats.dnfCount} DNF`} />
-              <Figure label="Best single" value={formatStat(stats.best)} />
-              <Figure label="Mean" value={formatStat(stats.mean)} />
-              <Figure label="Median" value={formatStat(median)} />
-              <Figure
-                label="Std deviation"
-                value={stats.stdDev === null ? "—" : formatTime(stats.stdDev)}
-                hint={
-                  stats.stdDev !== null && stats.mean
-                    ? `${Math.round((stats.stdDev / stats.mean) * 100)}% of mean`
-                    : undefined
-                }
-              />
-              <Figure
-                label="Current ao5"
-                value={formatStat(stats.ao5)}
-                hint={`best ${formatStat(stats.bestAo5)}`}
-              />
-              <Figure
-                label="Current ao12"
-                value={formatStat(stats.ao12)}
-                hint={`best ${formatStat(stats.bestAo12)}`}
-              />
-              <Figure label="Time on the clock" value={formatTotalTime(stats.totalMs)} />
-            </div>
-
-            <Card title={`${scopeLabel} · trend`} aside={`${times.length} valid`}>
-              <TrendChart points={series} height={180} />
-            </Card>
-          </>
-        ) : null}
-
-        {tab === "averages" ? (
-          <>
-            <AveragesTable stats={stats} />
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <Figure label="Best single" value={formatStat(stats.best)} />
-              <Figure label="Worst single" value={formatStat(stats.worst)} />
-              <Figure label="Mean" value={formatStat(stats.mean)} />
-              <Figure label="Median" value={formatStat(median)} />
-              <Figure label="Best ao50" value={formatStat(stats.bestAo50)} />
-              <Figure label="Best ao100" value={formatStat(stats.bestAo100)} />
-            </div>
-            <p className="text-[11.5px] leading-[1.6] text-faint">
-              WCA trimming: the fastest and slowest of each window are dropped, a DNF counts as the
-              slowest, and two DNFs make the average a DNF.
-            </p>
-          </>
-        ) : null}
-
-        {tab === "trend" ? (
-          <>
-            <Card title={`${scopeLabel} · every solve`} aside={`last ${formatStat(stats.ao5)} ao5`}>
-              <TrendChart points={series} height={250} />
-            </Card>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Figure label="Fastest" value={formatStat(stats.best)} />
-              <Figure label="Median" value={formatStat(median)} />
-              <Figure label="Slowest" value={formatStat(stats.worst)} />
-              <Figure label="Solves" value={String(stats.count)} hint={`${stats.dnfCount} DNF`} />
-            </div>
-            <p className="text-[11.5px] leading-[1.6] text-faint">
-              Solid: every solve in order. Dashed: rolling mean of five. The green dot is the
-              fastest.
-            </p>
-          </>
-        ) : null}
-
-        {tab === "distribution" ? (
-          <>
-            <Card title={`${scopeLabel} · spread`} aside={`${times.length} valid`}>
-              <DistributionChart values={times} height={250} />
-            </Card>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Figure label="Fastest" value={formatStat(stats.best)} />
-              <Figure label="Median" value={formatStat(median)} />
-              <Figure label="Slowest" value={formatStat(stats.worst)} />
-              <Figure
-                label="Consistency"
-                value={stats.stdDev === null ? "—" : `±${formatTime(stats.stdDev)}`}
-                hint="standard deviation"
-              />
-            </div>
-            <p className="text-[11.5px] leading-[1.6] text-faint">
-              Each bar counts the solves in that slice of time. A tight cluster with a long tail to
-              the right is the usual shape.
-            </p>
-          </>
-        ) : null}
-
         {tab === "sessions" ? (
           <SessionBrowser
             sessions={sessions}
@@ -263,82 +146,137 @@ export function StatsDialog({
             onDeleteSession={onDeleteSession}
             onRenameSession={onRenameSession}
           />
-        ) : null}
+        ) : scoped.length === 0 ? (
+          <p className="py-16 text-center text-[13px] text-faint sm:text-[14.5px]">
+            No solves here yet.
+          </p>
+        ) : tab === "overview" ? (
+          <Overview solves={scoped} />
+        ) : (
+          <Charts solves={scoped} />
+        )}
       </div>
-    </Modal>
+    </>
   );
 }
 
-function dnfRate(stats: SessionStats): string {
-  return stats.count > 0 ? `${Math.round((stats.dnfCount / stats.count) * 100)}%` : "—";
-}
+function Overview({ solves }: { solves: Solve[] }) {
+  const stats = useMemo(() => computeStats(solves), [solves]);
+  const median = useMemo(() => medianOfValues(validTimes(solves)), [solves]);
 
-function Card({ title, aside, children }: { title: string; aside?: string; children: ReactNode }) {
+  const details = [
+    { label: "Slowest", value: formatStat(stats.worst) },
+    { label: "Std deviation", value: formatStat(stats.stdDev) },
+    {
+      label: "DNFs",
+      value: `${stats.dnfCount} (${Math.round((stats.dnfCount / stats.count) * 100)}%)`,
+    },
+    { label: "Total time", value: formatTotalTime(stats.totalMs) },
+  ];
+
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.055] bg-ink-950/30 px-2 py-2 sm:px-3">
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="truncate text-[10px] uppercase tracking-[0.14em] text-faint">{title}</span>
-        {aside ? <span className="shrink-0 font-mono text-[10px] text-faint">{aside}</span> : null}
+    <div className="space-y-5 sm:space-y-7">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <Figure label="Best" value={formatStat(stats.best)} highlight />
+        <Figure label="Mean" value={formatStat(stats.mean)} />
+        <Figure label="Median" value={formatStat(median)} />
+        <Figure label="Solves" value={String(stats.count)} />
       </div>
-      {children}
+
+      <AveragesTable stats={stats} />
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 sm:gap-x-3">
+        {details.map(({ label, value }) => (
+          <div key={label} className="px-2.5 sm:px-4">
+            <dt className="text-[11.5px] text-faint sm:text-[13px]">{label}</dt>
+            <dd className="mt-0.5 font-mono text-[13px] tabular-nums text-chalk-dim sm:text-[15px]">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
 
-/** Session versus every session of the same event — the two numbers asked for. */
-function SessionComparison({
-  sessionName,
-  puzzleLabel,
-  session,
-  event,
+function Charts({ solves }: { solves: Solve[] }) {
+  const series = useMemo(() => trendSeries(solves), [solves]);
+  const times = useMemo(() => validTimes(solves), [solves]);
+
+  return (
+    <div className="space-y-6 sm:space-y-8">
+      <ChartSection
+        title="Every solve"
+        caption="The dashed line is the mean of your last five. The green dot is your best."
+      >
+        <TrendChart points={series} height={220} />
+      </ChartSection>
+      <ChartSection title="Spread" caption="Taller bars mean more solves around that time.">
+        <DistributionChart values={times} height={190} />
+      </ChartSection>
+    </div>
+  );
+}
+
+function ChartSection({
+  title,
+  caption,
+  children,
 }: {
-  sessionName: string;
-  puzzleLabel: string;
-  session: SessionStats;
-  event: SessionStats;
+  title: string;
+  caption: string;
+  children: ReactNode;
 }) {
-  const rows: Array<{ label: string; session: string; event: string }> = [
-    { label: "Best single", session: formatStat(session.best), event: formatStat(event.best) },
-    { label: "Best ao5", session: formatStat(session.bestAo5), event: formatStat(event.bestAo5) },
-    { label: "Mean", session: formatStat(session.mean), event: formatStat(event.mean) },
-    { label: "Solves", session: String(session.count), event: String(event.count) },
-    { label: "DNFs", session: String(session.dnfCount), event: String(event.dnfCount) },
+  return (
+    <section>
+      <h3 className="text-[13.5px] font-semibold text-chalk sm:text-[15.5px]">{title}</h3>
+      <p className="mt-0.5 mb-2 text-[12px] leading-[1.5] text-faint sm:text-[13.5px]">{caption}</p>
+      {children}
+    </section>
+  );
+}
+
+function AveragesTable({ stats }: { stats: SessionStats }) {
+  const rows = [
+    { label: "ao5", current: stats.ao5, best: stats.bestAo5, worst: stats.worstAo5 },
+    { label: "ao12", current: stats.ao12, best: stats.bestAo12, worst: stats.worstAo12 },
+    { label: "ao50", current: stats.ao50, best: stats.bestAo50, worst: stats.worstAo50 },
+    { label: "ao100", current: stats.ao100, best: stats.bestAo100, worst: stats.worstAo100 },
   ];
+  const cell = "px-2.5 py-2.5 text-right font-mono tabular-nums sm:px-4 sm:py-3";
 
   return (
     <div className="overflow-hidden rounded-xl border border-white/[0.055]">
-      <table className="w-full border-collapse text-[12px]">
+      <table className="w-full table-fixed border-collapse text-[13px] sm:text-[15px]">
         <thead>
-          <tr className="bg-ink-850/80 text-[10px] uppercase tracking-[0.12em] text-faint">
-            <th scope="col" className="px-2 py-2 text-left font-medium sm:px-3">
-              Compare
-            </th>
-            <th scope="col" className="max-w-[10rem] truncate px-1.5 py-2 text-right font-medium">
-              {sessionName}
-            </th>
-            <th
-              scope="col"
-              className="max-w-[10rem] truncate px-2 py-2 text-right font-medium sm:px-3"
-            >
-              All {puzzleLabel}
-            </th>
+          <tr className="bg-ink-850/80 text-[11.5px] text-faint sm:text-[13px]">
+            {["Average", "Current", "Best", "Worst"].map((heading, index) => (
+              <th
+                key={heading}
+                scope="col"
+                className={cn(
+                  "px-2.5 py-2 font-medium sm:px-4 sm:py-2.5",
+                  index === 0 ? "text-left" : "text-right",
+                )}
+              >
+                {heading}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-white/[0.05]">
           {rows.map((row) => (
             <tr key={row.label}>
-              <th
-                scope="row"
-                className="px-2 py-2 text-left text-[11.5px] font-medium text-muted sm:px-3"
-              >
+              <th scope="row" className="px-2.5 text-left font-medium text-muted sm:px-4">
                 {row.label}
               </th>
-              <td className="px-1.5 py-2 text-right font-mono tabular-nums text-chalk">
-                {row.session}
+              <td className={cn(cell, row.current === Infinity ? "text-bad" : "text-chalk")}>
+                {formatStat(row.current)}
               </td>
-              <td className="px-2 py-2 text-right font-mono tabular-nums text-chalk-dim sm:px-3">
-                {row.event}
+              <td className={cn(cell, row.best === null ? "text-faint" : "text-accent")}>
+                {formatStat(row.best)}
               </td>
+              <td className={cn(cell, "text-muted")}>{formatStat(row.worst)}</td>
             </tr>
           ))}
         </tbody>
@@ -347,70 +285,7 @@ function SessionComparison({
   );
 }
 
-function AveragesTable({ stats }: { stats: SessionStats }) {
-  const windows: Array<{
-    label: string;
-    best: number | null;
-    current: number | null;
-    worst: number | null;
-  }> = [
-    { label: "Ao5", best: stats.bestAo5, current: stats.ao5, worst: stats.worstAo5 },
-    { label: "Ao12", best: stats.bestAo12, current: stats.ao12, worst: stats.worstAo12 },
-    { label: "Ao50", best: stats.bestAo50, current: stats.ao50, worst: stats.worstAo50 },
-    { label: "Ao100", best: stats.bestAo100, current: stats.ao100, worst: stats.worstAo100 },
-  ];
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.055]">
-      <table className="w-full border-collapse text-[12px]">
-        <thead>
-          <tr className="bg-ink-850/80 text-[10px] uppercase tracking-[0.12em] text-faint">
-            <th scope="col" className="px-2 py-2 text-left font-medium sm:px-3">
-              Window
-            </th>
-            <th scope="col" className="px-1.5 py-2 text-right font-medium sm:px-2">
-              Best
-            </th>
-            <th scope="col" className="px-1.5 py-2 text-right font-medium sm:px-2">
-              Current
-            </th>
-            <th scope="col" className="px-2 py-2 text-right font-medium sm:px-3">
-              Worst
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-white/[0.05]">
-          {windows.map((window) => (
-            <tr key={window.label}>
-              <th
-                scope="row"
-                className="px-2 py-2.5 text-left text-[11.5px] font-medium text-muted sm:px-3 sm:py-2"
-              >
-                {window.label}
-              </th>
-              <td className="px-1.5 py-2.5 text-right font-mono tabular-nums text-chalk sm:px-2 sm:py-2">
-                {formatStat(window.best)}
-              </td>
-              <td
-                className={cn(
-                  "px-1.5 py-2.5 text-right font-mono tabular-nums sm:px-2 sm:py-2",
-                  window.current === null || Number.isFinite(window.current)
-                    ? "text-chalk-dim"
-                    : "text-bad",
-                )}
-              >
-                {formatStat(window.current)}
-              </td>
-              <td className="px-2 py-2.5 text-right font-mono tabular-nums text-muted sm:px-3 sm:py-2">
-                {formatStat(window.worst)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+const NO_SOLVES: Solve[] = [];
 
 function SessionBrowser({
   sessions,
@@ -427,20 +302,21 @@ function SessionBrowser({
   onDeleteSession: (session: Session) => void;
   onRenameSession: (session: Session, name: string) => void;
 }) {
-  // Counted once for the whole list instead of filtering every solve per row.
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
+  const bySession = useMemo(() => {
+    const groups = new Map<string, Solve[]>();
     for (const solve of solves) {
       if (!solve.sessionId) continue;
-      map.set(solve.sessionId, (map.get(solve.sessionId) ?? 0) + 1);
+      const group = groups.get(solve.sessionId);
+      if (group) group.push(solve);
+      else groups.set(solve.sessionId, [solve]);
     }
-    return map;
+    return groups;
   }, [solves]);
 
   if (sessions.length === 0) {
     return (
       <p className="rounded-xl border border-white/[0.055] bg-ink-950/30 px-3 py-6 text-center text-[12px] leading-5 text-faint">
-        No sessions yet. Start one to keep the next solves separate.
+        No sessions yet. You'll get one when you do your first solve.
       </p>
     );
   }
@@ -470,7 +346,7 @@ function SessionBrowser({
                     session={session}
                     puzzleLabel={item.short}
                     active={session.id === activeSession?.id}
-                    count={counts.get(session.id) ?? 0}
+                    solves={bySession.get(session.id) ?? NO_SOLVES}
                     onOpen={onOpenSession}
                     onDelete={onDeleteSession}
                     onRename={onRenameSession}
@@ -488,7 +364,7 @@ function SessionRow({
   session,
   puzzleLabel,
   active,
-  count,
+  solves,
   onOpen,
   onDelete,
   onRename,
@@ -496,13 +372,15 @@ function SessionRow({
   session: Session;
   puzzleLabel: string;
   active: boolean;
-  count: number;
+  solves: Solve[];
   onOpen: (session: Session) => void;
   onDelete: (session: Session) => void;
   onRename: (session: Session, name: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(session.name);
+  const best = useMemo(() => bestSingle(solves), [solves]);
+  const mean = useMemo(() => meanOf(solves), [solves]);
 
   function save() {
     const next = draft.trim();
@@ -511,7 +389,12 @@ function SessionRow({
   }
 
   return (
-    <li className={cn("flex items-center gap-2 px-2 py-2 sm:px-3", active && "bg-accent-soft/40")}>
+    <li
+      className={cn(
+        "flex items-center gap-2 px-2.5 py-2 sm:px-4 sm:py-3",
+        active && "bg-accent-soft/40",
+      )}
+    >
       {editing ? (
         <form
           className="flex min-w-0 flex-1 items-center gap-1.5"
@@ -560,7 +443,9 @@ function SessionRow({
             className="min-w-0 flex-1 cursor-pointer text-left"
           >
             <span className="flex items-baseline gap-1.5">
-              <span className="truncate text-[12.5px] font-medium text-chalk">{session.name}</span>
+              <span className="truncate text-[13px] font-medium text-chalk sm:text-[15px]">
+                {session.name}
+              </span>
               <span className="shrink-0 font-mono text-[10px] text-faint">{puzzleLabel}</span>
               {active ? (
                 <span className="shrink-0 rounded-[4px] border border-accent-line/60 bg-accent-soft px-1 py-px text-[8.5px] uppercase tracking-wide text-accent">
@@ -568,11 +453,27 @@ function SessionRow({
                 </span>
               ) : null}
             </span>
-            <span className="mt-0.5 block text-[10.5px] text-faint">
-              {formatDate(session.createdAt)} · {count} solve{count === 1 ? "" : "s"}
+            <span className="mt-0.5 block text-[11px] text-faint sm:text-[13px]">
+              {formatDate(session.createdAt)} · {solves.length} solve
+              {solves.length === 1 ? "" : "s"}
               {session.source === "import" ? " · imported" : ""}
             </span>
           </button>
+          {best !== null ? (
+            <dl className="mr-2 hidden shrink-0 gap-6 text-right sm:flex">
+              {[
+                { label: "Best", value: best },
+                { label: "Mean", value: mean },
+              ].map(({ label, value }) => (
+                <div key={label} className="min-w-16">
+                  <dt className="text-[12px] text-faint">{label}</dt>
+                  <dd className="font-mono text-[14px] tabular-nums text-chalk-dim">
+                    {formatStat(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
           <button
             type="button"
             onClick={() => {
@@ -600,19 +501,26 @@ function SessionRow({
   );
 }
 
-function Figure({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Figure({
+  label,
+  value,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
   return (
-    <div className="@container rounded-xl border border-white/[0.055] bg-ink-950/40 px-2.5 py-2 sm:px-3 sm:py-2.5">
-      <div className="text-[10px] uppercase tracking-[0.12em] text-faint">{label}</div>
+    <div className="@container rounded-xl border border-white/[0.055] bg-ink-950/40 px-2.5 py-2.5 sm:px-4 sm:py-4">
+      <div className="text-[11.5px] text-faint sm:text-[13px]">{label}</div>
       <div
         className={cn(
-          "mt-1 font-mono text-[15px] tabular-nums whitespace-nowrap",
-          value === "DNF" ? "text-bad" : "text-chalk",
+          "mt-1 font-mono text-[20px] leading-tight tabular-nums whitespace-nowrap sm:text-[28px]",
+          highlight ? "text-accent" : "text-chalk",
         )}
       >
         <span style={{ fontSize: fitDigits(value, { max: "1em" }) }}>{value}</span>
       </div>
-      {hint ? <div className="mt-0.5 text-[10px] text-faint/80">{hint}</div> : null}
     </div>
   );
 }

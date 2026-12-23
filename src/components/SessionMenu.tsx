@@ -9,7 +9,7 @@ import { Check, ChevronDown, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { formatDate } from "../lib/format";
 import { puzzleById } from "../lib/puzzles";
-import { sessionsForPuzzle } from "../lib/sessions";
+import { countBySession, sessionsForPuzzle } from "../lib/sessions";
 import type { PuzzleId, Session, Solve } from "../lib/types";
 
 interface SessionMenuProps {
@@ -47,18 +47,9 @@ export function SessionMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // Newest first. Memoised because the header still re-renders on every timer
-  // frame while it is hidden during an attempt.
+  // Newest first.
   const list = useMemo(() => sessionsForPuzzle(sessions, puzzle).reverse(), [sessions, puzzle]);
-  // Counted once for the list instead of filtering every solve per row.
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const solve of solves) {
-      if (!solve.sessionId) continue;
-      map.set(solve.sessionId, (map.get(solve.sessionId) ?? 0) + 1);
-    }
-    return map;
-  }, [solves]);
+  const counts = useMemo(() => countBySession(solves), [solves]);
 
   useEffect(() => {
     if (disabled) setOpen(false);
@@ -115,12 +106,12 @@ export function SessionMenu({
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
+          // Space stays with the timer; Enter and ArrowDown open the menu.
           if (event.key === "ArrowDown" || event.key === "Enter") {
             event.preventDefault();
             event.stopPropagation();
             setOpen(true);
           }
-          if (event.key === " ") event.stopPropagation();
         }}
         className={cn(
           "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.035] pl-2 pr-1.5 text-[12px] text-chalk-dim transition-colors",
@@ -170,7 +161,7 @@ export function SessionMenu({
 
           {list.length === 0 ? (
             <p className="px-2 py-2 text-[11.5px] leading-4 text-faint">
-              The first solve on this event opens a session.
+              Your first solve will start a session.
             </p>
           ) : (
             <ul className="mt-1 max-h-64 overflow-y-auto">
@@ -279,7 +270,7 @@ export function SessionMenu({
           )}
 
           <p className="mt-1 border-t border-white/[0.055] px-2 pb-1 pt-2 text-[10.5px] leading-4 text-faint">
-            Each event keeps its own sessions. Stats compare this one with the rest.
+            Each event has its own sessions.
           </p>
         </div>
       ) : null}

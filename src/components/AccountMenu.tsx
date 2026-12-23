@@ -78,7 +78,7 @@ export function AccountMenu({ auth, sync, onOpenAuth }: AccountMenuProps) {
     sync.status === "syncing"
       ? "Syncing…"
       : sync.status === "error"
-        ? "Sync paused — retrying"
+        ? "Sync paused, retrying"
         : sync.syncedAt
           ? `Synced ${relativeTime(sync.syncedAt)}`
           : "Synced";

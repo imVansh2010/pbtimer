@@ -45,8 +45,7 @@ interface CubeNetProps {
   className?: string;
 }
 
-/* Memoised: the timer re-renders every frame while running and the net only
-   depends on the scramble. */
+/* Memoised: the net only depends on the scramble. */
 export const CubeNet = memo(function CubeNet({ scramble, puzzle, className }: CubeNetProps) {
   const size = NET_SIZES[puzzle];
   const facelets = useMemo(() => (size ? computeFacelets(scramble, size) : null), [scramble, size]);

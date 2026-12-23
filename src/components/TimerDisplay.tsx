@@ -125,8 +125,7 @@ export function TimerDisplay({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 text-center whitespace-nowrap uppercase transition-colors duration-200",
-          caption ? "text-[10px] font-medium tracking-[0.3em]" : "text-[10px] tracking-[0.3em]",
+          "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 text-center text-[10px] font-medium tracking-[0.3em] whitespace-nowrap uppercase transition-colors duration-200",
           showCountdown
             ? overInspection
               ? "text-bad"
@@ -147,7 +146,9 @@ export function TimerDisplay({
         role="timer"
         aria-label={
           showCountdown
-            ? `Inspection, ${countdown}${overInspection ? " seconds over" : " seconds remaining"}`
+            ? overInspection
+              ? "Inspection over 15 seconds, plus two penalty"
+              : `Inspection, ${countdown} seconds remaining`
             : `Timer ${formatTime(shown)}${plus2 ? ", plus two penalty" : dnf ? ", did not finish" : ""}`
         }
         className={cn(

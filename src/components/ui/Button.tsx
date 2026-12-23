@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 type Variant = "primary" | "default" | "ghost" | "danger" | "outline";
-type Size = "sm" | "md" | "lg" | "icon" | "icon-sm" | "icon-xs";
+type Size = "sm" | "md" | "icon" | "icon-xs";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -29,9 +29,7 @@ const variants: Record<Variant, string> = {
 const sizes: Record<Size, string> = {
   sm: "h-8 px-2.5 text-[12px] pointer-coarse:h-10",
   md: "h-9 px-3.5 text-[13px] pointer-coarse:h-11",
-  lg: "h-11 px-5 text-sm",
   icon: "size-9 rounded-xl pointer-coarse:size-11",
-  "icon-sm": "size-8 rounded-lg pointer-coarse:size-11",
   "icon-xs": "size-7 rounded-md pointer-coarse:size-10",
 };
 

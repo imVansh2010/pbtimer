@@ -22,7 +22,8 @@ function redirectUrl(): string {
 function authMessage(message: string): string {
   const text = message.toLowerCase();
   if (text.includes("invalid login credentials")) return "That email and password don't match.";
-  if (text.includes("email not confirmed")) return "Confirm your email first — check your inbox.";
+  if (text.includes("email not confirmed"))
+    return "Confirm your email first. The link is in your inbox.";
   if (text.includes("already registered") || text.includes("already been registered")) {
     return "That email already has an account. Sign in instead.";
   }
@@ -37,7 +38,7 @@ function authMessage(message: string): string {
   if (text.includes("signups not allowed")) return "New accounts are disabled for this project.";
   if (text.includes("provider is not enabled")) return "That sign-in method isn't enabled yet.";
   if (text.includes("email address not authorized")) {
-    return "Email delivery isn't set up for this site yet — use Google sign-in instead.";
+    return "Email delivery isn't set up for this site yet. Use Google sign-in instead.";
   }
   if (text.includes("link is invalid or has expired") || text.includes("token has expired")) {
     return "That link has expired. Ask for a new one.";

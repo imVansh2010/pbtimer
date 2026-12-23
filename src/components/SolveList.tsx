@@ -11,7 +11,7 @@ interface SolveListProps {
   onPenalty: (id: string, penalty: Penalty) => void;
   onDelete: (id: string) => void;
   onDeleteMany: (ids: string[]) => void;
-  onReset: () => void;
+  onClear: () => void;
   /** Set for a few seconds after a delete, so it can be taken back. */
   undo: { count: number } | null;
   onUndo: () => void;
@@ -22,7 +22,7 @@ export const SolveList = memo(function SolveList({
   onPenalty,
   onDelete,
   onDeleteMany,
-  onReset,
+  onClear,
   undo,
   onUndo,
 }: SolveListProps) {
@@ -117,11 +117,11 @@ export const SolveList = memo(function SolveList({
               </button>
               <button
                 type="button"
-                onClick={onReset}
+                onClick={onClear}
                 disabled={solves.length === 0}
                 className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-faint transition-colors hover:bg-bad/10 hover:text-bad disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
               >
-                Reset
+                Clear
               </button>
             </div>
           </>
@@ -136,10 +136,10 @@ export const SolveList = memo(function SolveList({
           <p className="text-[12.5px] text-muted">No solves in this session yet</p>
           <p className="text-[11px] leading-5 text-faint">
             <span className="pointer-coarse:hidden">
-              Hold <kbd className="kbd">space</kbd> to arm, release to start.
+              Hold <kbd className="kbd">space</kbd>, then release to start.
             </span>
             <span className="hidden pointer-coarse:inline">
-              Hold the timer to arm, release to start.
+              Hold the timer, then release to start.
             </span>
           </p>
         </div>
@@ -270,7 +270,7 @@ export const SolveList = memo(function SolveList({
                 {showScramble ? (
                   <div className="mt-1 mb-2 ml-7 mr-1 overflow-hidden rounded-lg border border-white/[0.055] bg-ink-850/80 px-2.5 py-2 sm:ml-8">
                     <p className="break-words whitespace-pre-line text-[10.5px] leading-[1.55] tracking-[0.01em] text-muted">
-                      {solve.scramble}
+                      {solve.scramble || "No scramble saved for this solve."}
                     </p>
                     <p className="mt-1.5 text-[10px] text-faint">
                       {formatDateTime(solve.date)} · raw {formatTime(solve.ms)}

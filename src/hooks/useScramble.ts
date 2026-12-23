@@ -2,63 +2,42 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { generateScramble } from "../lib/scramble";
 import type { PuzzleId } from "../lib/types";
 
-interface Prefetched {
-  puzzle: PuzzleId;
-  text: string;
-}
-
+/** The current scramble, with the next one generated ahead of time. */
 export function useScramble(puzzle: PuzzleId) {
+  /** Empty while the first scramble, or one asked for early, is on its way. */
   const [scramble, setScramble] = useState("");
-  const [loading, setLoading] = useState(true);
 
-  const nextRef = useRef<Prefetched | null>(null);
-  const requestRef = useRef(0);
+  /** The scramble after this one; settled or not, `next` just waits for it. */
+  const upcoming = useRef<Promise<string> | null>(null);
+  /** Only the newest request may reach the screen. */
+  const latest = useRef(0);
+
+  const show = useCallback(
+    (pending: Promise<string>) => {
+      const request = ++latest.current;
+      upcoming.current = null;
+      // Cleared rather than left up: a solve finished while the new scramble is
+      // loading would otherwise be saved with the previous one.
+      setScramble("");
+      void pending.then((text) => {
+        if (latest.current !== request) return;
+        setScramble(text);
+        upcoming.current = generateScramble(puzzle);
+      });
+    },
+    [puzzle],
+  );
 
   useEffect(() => {
-    let alive = true;
-    const request = ++requestRef.current;
-    nextRef.current = null;
-    setLoading(true);
-    setScramble("");
-
-    void generateScramble(puzzle).then((text) => {
-      if (!alive || requestRef.current !== request) return;
-      setScramble(text);
-      setLoading(false);
-      void generateScramble(puzzle).then((prefetched) => {
-        if (!alive || requestRef.current !== request) return;
-        nextRef.current = { puzzle, text: prefetched };
-      });
-    });
-
+    show(generateScramble(puzzle));
     return () => {
-      alive = false;
+      latest.current += 1;
     };
-  }, [puzzle]);
+  }, [puzzle, show]);
 
   const next = useCallback(() => {
-    if (nextRef.current && nextRef.current.puzzle === puzzle) {
-      const ready = nextRef.current.text;
-      nextRef.current = null;
-      setScramble(ready);
-      setLoading(false);
+    show(upcoming.current ?? generateScramble(puzzle));
+  }, [puzzle, show]);
 
-      const request = requestRef.current;
-      void generateScramble(puzzle).then((prefetched) => {
-        if (requestRef.current !== request) return;
-        nextRef.current = { puzzle, text: prefetched };
-      });
-      return;
-    }
-
-    const request = ++requestRef.current;
-    setLoading(true);
-    void generateScramble(puzzle).then((text) => {
-      if (requestRef.current !== request) return;
-      setScramble(text);
-      setLoading(false);
-    });
-  }, [puzzle]);
-
-  return { scramble, loading, next };
+  return { scramble, loading: scramble === "", next };
 }

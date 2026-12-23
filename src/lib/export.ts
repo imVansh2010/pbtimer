@@ -1,14 +1,12 @@
 import { computeStats } from "./stats";
 import { formatDate, formatPreciseTime, formatStat, formatTotalTime } from "./format";
 import { puzzleById } from "./puzzles";
+import { NO_SCRAMBLE } from "./sync";
 import type { Session, Solve } from "./types";
 
+/** Always ends in a space, so a value wider than its column stays readable. */
 function pad(value: string, width: number): string {
-  return value.length >= width ? value : value + " ".repeat(width - value.length);
-}
-
-function padStart(value: string, width: number): string {
-  return value.length >= width ? value : " ".repeat(width - value.length) + value;
+  return `${value.padEnd(width - 1)} `;
 }
 
 function plural(count: number, word: string): string {
@@ -67,13 +65,13 @@ function exportGroups(
 
 /**
  * Plain-text log grouped by session. Every line carries enough to rebuild the
- * solve — raw time, penalty, exact moment and scramble — so the same file can
- * be imported again, which is what the header promises.
+ * solve (raw time, penalty, exact moment and scramble), so the same file can be
+ * imported again, which is what the header promises.
  */
 export function buildExportText(sessions: Session[], solves: Solve[]): string {
   const lines: string[] = [];
 
-  lines.push("PBTIMER — SOLVE LOG");
+  lines.push("PBTIMER SOLVE LOG");
   lines.push(
     `${formatDate(Date.now())} · ${plural(solves.length, "solve")} · ${plural(sessions.length, "session")}`,
   );
@@ -103,16 +101,16 @@ export function buildExportText(sessions: Session[], solves: Solve[]): string {
     lines.push(RULE);
     lines.push("");
     lines.push(
-      `${padStart("#", 4)}  ${pad("TIME", 10)}${pad("PEN", 6)}${pad("SOLVED AT", 28)}SCRAMBLE`,
+      `${"#".padStart(4)}  ${pad("TIME", 10)}${pad("PEN", 6)}${pad("SOLVED AT", 28)}SCRAMBLE`,
     );
 
     sessionSolves.forEach((solve, index) => {
-      const number = padStart(String(index + 1), 4);
+      const number = String(index + 1).padStart(4);
       // Thousandths, so importing the log restores the exact time.
       const time = pad(formatPreciseTime(solve.ms), 10);
       const penalty = solve.penalty === "plus2" ? "+2" : solve.penalty === "dnf" ? "DNF" : "OK";
       const moment = pad(new Date(solve.date).toISOString(), 28);
-      const scramble = solve.scramble.replace(/\n/g, " / ");
+      const scramble = solve.scramble.replace(/\n/g, " / ") || NO_SCRAMBLE;
       lines.push(`${number}  ${time}${pad(penalty, 6)}${moment}${scramble}`);
     });
 

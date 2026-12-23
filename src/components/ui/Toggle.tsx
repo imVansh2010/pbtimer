@@ -17,9 +17,11 @@ export function Toggle({ checked, onChange, label, description, disabled = false
       )}
     >
       <div className="min-w-0">
-        <div className="text-[14px] font-medium text-chalk">{label}</div>
+        <div className="text-[14px] font-medium text-chalk sm:text-[15.5px]">{label}</div>
         {description ? (
-          <p className="mt-1 text-[12.5px] leading-[1.5] text-faint">{description}</p>
+          <p className="mt-1 text-[12.5px] leading-[1.5] text-faint sm:text-[14px]">
+            {description}
+          </p>
         ) : null}
       </div>
       <button

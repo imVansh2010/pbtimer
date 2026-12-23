@@ -16,15 +16,15 @@ interface ModalProps {
 }
 
 const titleSizes = {
-  md: "text-[16px] sm:text-[15px]",
-  lg: "text-[19px] sm:text-[18px]",
+  md: "text-[16px] sm:text-[18px]",
+  lg: "text-[19px] sm:text-[22px]",
 };
 
 const widths = {
-  sm: "sm:max-w-sm",
-  md: "sm:max-w-md",
-  lg: "sm:max-w-2xl",
-  xl: "sm:max-w-3xl",
+  sm: "sm:max-w-md",
+  md: "sm:max-w-2xl",
+  lg: "sm:max-w-4xl",
+  xl: "sm:max-w-5xl",
 };
 
 const FOCUSABLE =
@@ -34,12 +34,12 @@ const FOCUSABLE =
 const EXIT_MS = 200;
 
 /* Two dialogs overlap for the length of an exit animation (opening Export from
-   Settings, say), so the scroll lock is reference counted — otherwise the
+   Settings, say), so the scroll lock is reference counted. Otherwise the
    outgoing dialog would hand the page back its scrollbar underneath the new one. */
 let scrollLocks = 0;
 let savedOverflow = "";
 
-/* Dialogs can stack — a confirmation over Settings, for instance. Only the
+/* Dialogs can stack, like a confirmation over Settings. Only the
    newest one may answer Escape or run the focus trap, otherwise one keypress
    would close the dialog underneath as well. */
 const modalStack: symbol[] = [];
@@ -116,7 +116,12 @@ export function Modal({
     }
 
     if (visible) return;
-    triggerRef.current?.focus({ preventScroll: true });
+    // Another dialog may have opened during the exit (Export from Settings), and
+    // focus must stay in it unless the trigger lives there.
+    const owner = document.activeElement?.closest('[aria-modal="true"]');
+    if (!owner || owner.contains(triggerRef.current)) {
+      triggerRef.current?.focus({ preventScroll: true });
+    }
     triggerRef.current = null;
   }, [open, visible]);
 
@@ -193,7 +198,7 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "panel relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900",
+          "panel relative flex w-full flex-col overflow-hidden rounded-2xl border outline-none border-white/[0.08] bg-ink-900",
           // Slightly shorter than a desktop dialog on a phone: the viewport is
           // shorter, and a sheet that nearly fills it leaves no sense of the
           // page behind it.
@@ -202,7 +207,7 @@ export function Modal({
           widths[size],
         )}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.055] px-4 py-3.5 sm:px-5 sm:py-4">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.055] px-4 py-3.5 sm:px-7 sm:py-5">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -211,7 +216,7 @@ export function Modal({
               {title}
             </h2>
             {description ? (
-              <p className="mt-2 text-[12px] leading-4 text-faint sm:text-[11.5px]">
+              <p className="mt-2 text-[12px] leading-4 text-faint sm:text-[14px] sm:leading-5">
                 {description}
               </p>
             ) : null}
@@ -220,16 +225,16 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="-mr-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-faint transition-colors hover:bg-white/[0.06] hover:text-chalk pointer-coarse:size-11 sm:size-7"
+            className="-mr-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-faint transition-colors hover:bg-white/[0.06] hover:text-chalk pointer-coarse:size-11"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-6">{children}</div>
 
         {footer ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/[0.055] px-4 py-3 sm:px-5">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/[0.055] px-4 py-3 sm:px-7 sm:py-4">
             {footer}
           </div>
         ) : null}

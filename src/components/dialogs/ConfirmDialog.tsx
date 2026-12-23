@@ -26,16 +26,16 @@ export function ConfirmDialog({
       size="sm"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="md" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="danger" size="sm" onClick={onConfirm}>
+          <Button variant="danger" size="md" onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <p className="text-[12.5px] leading-5 text-muted">{description}</p>
+      <p className="text-[13px] leading-[1.6] text-muted sm:text-[14.5px]">{description}</p>
     </Modal>
   );
 }

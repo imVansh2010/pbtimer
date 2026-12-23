@@ -1,13 +1,15 @@
 import type { Penalty, PuzzleId, Solve, Settings } from "./types";
 import type { SolveRow } from "./supabase";
 import { uid } from "./cn";
+import { MAX_SOLVE_MS } from "./format";
 import { isPuzzleId } from "./puzzles";
 import { sanitizeSettings } from "./settings";
 
 /** Longest scramble accepted from any source; the database enforces this too. */
 export const MAX_SCRAMBLE_LENGTH = 600;
-/** A solve cannot be longer than a day, same bound as the database check. */
-export const MAX_SOLVE_MS = 86_400_000;
+
+/** Stands in for the scramble of a solve finished before one had loaded. */
+export const NO_SCRAMBLE = "(no scramble)";
 
 /** Same window the `solves.solved_at` column accepts, so nothing is rejected on upload. */
 export const MIN_SOLVE_DATE = Date.UTC(2000, 0, 1);
@@ -20,28 +22,15 @@ export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_SHAPE.test(value);
 }
 
-/**
- * Rewrites any id that predates the account feature (or came from an insecure
- * origin) into a UUID, once, so the same solve keeps its cloud identity.
- */
-export function ensureSolveIds(solves: Solve[]): { solves: Solve[]; changed: boolean } {
-  let changed = false;
-  const next = solves.map((solve) => {
-    if (isUuid(solve.id)) return solve;
-    changed = true;
-    return { ...solve, id: uid() };
-  });
-  return { solves: changed ? next : solves, changed };
-}
-
 /** The row shape the `solves` table expects. */
 export function toSolveRow(solve: Solve, userId: string): SolveRow {
   return {
     id: solve.id,
     user_id: userId,
     puzzle: solve.puzzle,
-    scramble: solve.scramble,
-    ms: Math.round(solve.ms),
+    // The column rejects an empty scramble, which a very early solve can have.
+    scramble: solve.scramble || NO_SCRAMBLE,
+    ms: Math.floor(solve.ms),
     penalty: solve.penalty,
     solved_at: new Date(solve.date).toISOString(),
     updated_at: new Date(solveStamp(solve)).toISOString(),
@@ -83,7 +72,7 @@ export function sanitizeSolve(value: unknown): Solve | null {
   const input = value as Partial<Solve>;
   if (!isPuzzleId(input.puzzle)) return null;
   if (typeof input.ms !== "number" || !Number.isFinite(input.ms)) return null;
-  if (input.ms <= 0 || input.ms > MAX_SOLVE_MS) return null;
+  if (input.ms < 1 || input.ms > MAX_SOLVE_MS) return null;
   const penalty: Penalty =
     input.penalty === "plus2" || input.penalty === "dnf" ? input.penalty : "ok";
   if (typeof input.date !== "number" || !Number.isFinite(input.date)) return null;
@@ -94,7 +83,6 @@ export function sanitizeSolve(value: unknown): Solve | null {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_SCRAMBLE_LENGTH);
-  if (scramble.length === 0) return null;
 
   const id = isUuid(input.id) ? input.id : uid();
   const updatedAt =
@@ -107,9 +95,9 @@ export function sanitizeSolve(value: unknown): Solve | null {
 
   return {
     id,
-    ms: Math.round(input.ms),
+    ms: Math.floor(input.ms),
     penalty,
-    scramble,
+    scramble: scramble === NO_SCRAMBLE ? "" : scramble,
     puzzle: input.puzzle,
     date: input.date,
     ...(updatedAt === undefined ? {} : { updatedAt }),

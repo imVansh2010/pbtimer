@@ -125,6 +125,15 @@ export function resolveActiveSession(
   return match ?? candidates[candidates.length - 1]!;
 }
 
+/** Solves per session id, counted in one pass for the session lists. */
+export function countBySession(solves: Solve[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { sessionId } of solves) {
+    if (sessionId) counts.set(sessionId, (counts.get(sessionId) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export function solvesOfSession(solves: Solve[], sessionId: string | undefined): Solve[] {
   if (!sessionId) return [];
   return solves.filter((solve) => solve.sessionId === sessionId);
@@ -196,9 +205,14 @@ export interface ImportResult {
   duplicates: number;
 }
 
-/** Two solves with the same event, moment, time, penalty and scramble are one solve. */
+/**
+ * Two solves with the same event, moment, time, penalty and scramble are one
+ * solve. Older solves hold fractions of a millisecond and line breaks that a
+ * text log does not keep, so both are ignored here.
+ */
 function solveSignature(solve: Solve): string {
-  return `${solve.puzzle}|${solve.date}|${solve.ms}|${solve.penalty}|${solve.scramble}`;
+  const scramble = solve.scramble.replace(/\s+/g, " ").trim();
+  return `${solve.puzzle}|${solve.date}|${Math.floor(solve.ms)}|${solve.penalty}|${scramble}`;
 }
 
 function uniqueSessionName(base: string, puzzle: PuzzleId, sessions: Session[]): string {

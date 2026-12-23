@@ -17,7 +17,7 @@ const EXIT_MS = 180;
 
 function describe(event: PbEvent): string {
   const scope = event.scope === "all" ? "all-time" : "session";
-  return event.kind === "single" ? `new ${scope} PB!` : `new ${scope} ${event.kind} PB!`;
+  return event.kind === "single" ? `New ${scope} PB!` : `New ${scope} ${event.kind} PB!`;
 }
 
 /**
@@ -55,7 +55,7 @@ export function PbNotice({ event }: { event: PbEvent | null }) {
           reserves room for descenders that upper-cased text never fills, which
           left the words sitting about 2px high in the bar. */}
       <span className="text-center text-[clamp(10px,2.6vw,15px)] font-semibold leading-none tracking-[0.12em] whitespace-nowrap text-accent uppercase">
-        Congratulations on a {describe(shown)}
+        {describe(shown)}
       </span>
     </div>
   );

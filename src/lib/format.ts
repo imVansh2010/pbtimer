@@ -1,3 +1,6 @@
+/** A solve cannot be longer than a day, the same bound as the database check. */
+export const MAX_SOLVE_MS = 86_400_000;
+
 /** Format milliseconds as a WCA-style time: 9.87, 12.34, 1:02.55, DNF. */
 export function formatTime(ms: number): string {
   if (!Number.isFinite(ms)) return "DNF";
@@ -23,9 +26,8 @@ export function formatStat(value: number | null): string {
 
 /**
  * Reads a time typed into the timer field. A dot means seconds (12.34), a
- * colon means minutes and seconds (1:02.55), and bare digits are milliseconds,
- * the way a stackmat shows them. Rounded to the hundredth the app records,
- * or null when the text is not a time.
+ * colon means minutes and seconds (1:02.55), and bare digits are milliseconds.
+ * Rounded to the hundredth the app records, or null when the text is not a time.
  */
 export function parseTypedTime(input: string): number | null {
   const text = input.trim();
@@ -35,7 +37,7 @@ export function parseTypedTime(input: string): number | null {
 
   if (text.includes(":")) {
     const match = /^(\d+):(\d+(?:\.\d*)?)$/.exec(text);
-    if (!match) return null;
+    if (!match || Number(match[2]) >= 60) return null;
     ms = (Number(match[1]) * 60 + Number(match[2])) * 1000;
   } else if (text.includes(".")) {
     if (text === "." || !/^\d*\.\d*$/.test(text)) return null;
@@ -46,7 +48,7 @@ export function parseTypedTime(input: string): number | null {
   }
 
   const rounded = Math.round(ms / 10) * 10;
-  if (!Number.isFinite(rounded) || rounded <= 0) return null;
+  if (!Number.isFinite(rounded) || rounded <= 0 || rounded > MAX_SOLVE_MS) return null;
   return rounded;
 }
 
