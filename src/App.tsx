@@ -1,12 +1,14 @@
 import {
+  type CSSProperties,
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useState,
-  type CSSProperties,
 } from "react";
-import { BarChart3, HelpCircle, Settings as SettingsIcon } from "lucide-react";
+import { BarChart3, HelpCircle, Settings as SettingsIcon, Video, VideoOff } from "lucide-react";
 import { Wordmark } from "./components/Wordmark";
 import { PuzzleSelect } from "./components/PuzzleSelect";
 import { SessionMenu } from "./components/SessionMenu";
@@ -26,7 +28,7 @@ import { usePanelWidth } from "./features/timer/usePanelWidth";
 import { useShortcuts } from "./features/timer/useShortcuts";
 import { useSolveStore } from "./features/timer/useSolveStore";
 import { useScramble } from "./hooks/useScramble";
-import { useTimer } from "./hooks/useTimer";
+import { useTimer, type SolveResult } from "./hooks/useTimer";
 import { recentValidTimes } from "./lib/stats";
 import { buildBackupJson, backupFilename, buildExportText, downloadText } from "./lib/export";
 import { solvesOfSession } from "./lib/sessions";
@@ -35,7 +37,12 @@ import { readStore, STORAGE_KEYS, writeStore } from "./lib/storage";
 import { readSettings } from "./lib/settings";
 import { applyAccent } from "./lib/accents";
 import { cn } from "./lib/cn";
-import type { Penalty, PuzzleId, Session, Settings } from "./lib/types";
+import type { PuzzleId, Session, Settings } from "./lib/types";
+import { ResultBar } from "./features/timer/ResultBar";
+import { useCamera } from "./vision/useCamera";
+import { useRecorder } from "./vision/useRecorder";
+
+const ReviewScreen = lazy(() => import("./features/review/ReviewScreen"));
 
 type DialogId = "settings" | "stats" | "export" | "help" | null;
 
@@ -97,14 +104,25 @@ export default function App() {
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, []);
 
-  const modalOpen = dialog !== null || confirmation !== null;
   const touch = useCoarsePointer();
+  // The id stays after closing, so the dialog can play its exit.
+  const [review, setReview] = useState<{ id: string | null; open: boolean }>({
+    id: null,
+    open: false,
+  });
+  const openReview = useCallback((id: string) => setReview({ id, open: true }), []);
+  const closeReview = useCallback(() => setReview((r) => ({ ...r, open: false })), []);
 
   /**
    * Typed times replace the clock on a desktop. A touch screen has no keyboard
    * to type on, so the option is ignored there.
    */
   const typedMode = settings.typeInTime && !touch;
+  const modalOpen = dialog !== null || confirmation !== null || review.open;
+
+  // Only 3×3 solves are analyzed, and a typed time has nothing to film.
+  const cameraOn = settings.camera && puzzle === "333" && !typedMode;
+  const camera = useCamera(cameraOn);
 
   const timer = useTimer({
     inspection: settings.inspection,
@@ -132,8 +150,9 @@ export default function App() {
     resetAll,
   } = store;
 
-  function recordSolve(result: { ms: number; penalty: Penalty }) {
-    record(result, scramble);
+  function recordSolve(result: SolveResult) {
+    const id = record(result, scramble);
+    if (result.startedAt !== undefined) recorder.finish(id, result.startedAt);
     nextScramble();
   }
 
@@ -148,6 +167,23 @@ export default function App() {
     timer.status === "ready" ||
     timer.status === "running";
   const running = timer.status === "running";
+  const recorder = useRecorder(camera.stream, focusing);
+  const clip = recorder.clip;
+
+  const reviewSolve = solves.find((solve) => solve.id === review.id) ?? null;
+  // Another tab can delete the solve under review, which must not leave the
+  // timer locked behind a dialog that is no longer there.
+  useEffect(() => {
+    if (review.open && !reviewSolve) closeReview();
+  }, [review.open, reviewSolve, closeReview]);
+  // The solve on the digits, if there is anything to review about it.
+  const settled = store.settledSolve;
+  const resultSolve =
+    !focusing &&
+    settled?.puzzle === "333" &&
+    (settled.analysis || settled.id === clip?.solveId || settled.id === recorder.savingId)
+      ? settled
+      : null;
 
   useEffect(() => {
     if (focusing) clearDeletedMark();
@@ -274,6 +310,20 @@ export default function App() {
           disabled={focusing}
         />
         <div className="ml-auto flex items-center gap-0.5">
+          {puzzle === "333" && !typedMode ? (
+            <IconButton
+              label={settings.camera ? "Turn camera off" : "Turn camera on"}
+              aria-pressed={settings.camera}
+              onClick={() => updateSettings({ camera: !settings.camera })}
+              className={settings.camera ? "text-accent" : undefined}
+            >
+              {settings.camera ? (
+                <Video className="size-4" aria-hidden="true" />
+              ) : (
+                <VideoOff className="size-4" aria-hidden="true" />
+              )}
+            </IconButton>
+          ) : null}
           <IconButton label="Statistics" onClick={() => openDialog("stats")} disabled={running}>
             <BarChart3 className="size-4" aria-hidden="true" />
           </IconButton>
@@ -300,7 +350,7 @@ export default function App() {
           loading={loading}
           onNextScramble={nextScramble}
           onTypedTime={(ms) => recordSolve({ ms, penalty: "ok" })}
-          penalty={store.settledPenalty}
+          penalty={settled?.penalty ?? "ok"}
           deleted={store.deletedSettled}
           showNet={showNet}
           onToggleNet={() => setShowNet((visible) => !visible)}
@@ -308,6 +358,17 @@ export default function App() {
           touch={touch}
           typedMode={typedMode}
           modalOpen={modalOpen}
+          camera={cameraOn ? camera : null}
+          result={
+            resultSolve ? (
+              <ResultBar
+                solve={resultSolve}
+                solves={solves}
+                saving={resultSolve.id === recorder.savingId}
+                onReview={() => openReview(resultSolve.id)}
+              />
+            ) : null
+          }
         />
 
         {focusing ? null : <PanelResizer width={panelWidth} onResize={setPanelWidth} />}
@@ -337,9 +398,25 @@ export default function App() {
             onClear={requestClearSession}
             undo={store.undoCount > 0 ? { count: store.undoCount } : null}
             onUndo={store.undoDelete}
+            clipSolveId={clip?.solveId ?? null}
+            onReview={openReview}
           />
         </aside>
       </main>
+
+      {reviewSolve ? (
+        <Suspense fallback={null}>
+          <ReviewScreen
+            key={reviewSolve.id}
+            open={review.open}
+            solve={reviewSolve}
+            solves={solves}
+            clip={clip?.solveId === reviewSolve.id ? clip : null}
+            onChange={store.setAnalysis}
+            onClose={closeReview}
+          />
+        </Suspense>
+      ) : null}
 
       <SettingsDialog
         open={dialog === "settings"}

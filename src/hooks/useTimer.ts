@@ -21,6 +21,13 @@ const INSPECTION_DNF_MS = 17_000;
 /** Modifier presses are not "any key": they never end a solve. */
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
+export interface SolveResult {
+  ms: number;
+  penalty: Penalty;
+  /** `performance.now()` when the clock started. Absent for a typed time. */
+  startedAt?: number;
+}
+
 export interface UseTimerOptions {
   /** WCA inspection before each attempt. */
   inspection: boolean;
@@ -28,7 +35,7 @@ export interface UseTimerOptions {
   holdMs: number;
   /** False while a dialog is open. */
   active: boolean;
-  onSolveComplete: (result: { ms: number; penalty: Penalty }) => void;
+  onSolveComplete: (result: SolveResult) => void;
 }
 
 export function useTimer(options: UseTimerOptions) {
@@ -147,7 +154,7 @@ export function useTimer(options: UseTimerOptions) {
 
     const penalty = penaltyRef.current;
     penaltyRef.current = "ok";
-    optionsRef.current.onSolveComplete({ ms, penalty });
+    optionsRef.current.onSolveComplete({ ms, penalty, startedAt: startAt.current });
   }
 
   function startInspection() {

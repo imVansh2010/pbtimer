@@ -1,6 +1,7 @@
 import { uid } from "./cn";
 import { MAX_SOLVE_MS } from "./format";
 import { isPuzzleId } from "./puzzles";
+import { sanitizeAnalysis } from "../analysis/splits";
 import type { Penalty, Solve } from "./types";
 
 /** Longest scramble accepted from a file. */
@@ -32,6 +33,14 @@ export function isSolve(value: unknown): value is Solve {
     typeof solve.date === "number" &&
     isPuzzleId(solve.puzzle)
   );
+}
+
+/** A stored solve with its analysis checked, so a damaged one cannot break a screen. */
+export function withCheckedAnalysis(solve: Solve): Solve {
+  if (solve.analysis === undefined) return solve;
+  const { analysis, ...rest } = solve;
+  const checked = sanitizeAnalysis(analysis);
+  return checked ? { ...rest, analysis: checked } : rest;
 }
 
 /** Control codes, zero-width spaces, bidi overrides and byte-order marks. */
@@ -72,6 +81,8 @@ export function sanitizeSolve(value: unknown): Solve | null {
     .trim()
     .slice(0, MAX_SCRAMBLE_LENGTH);
 
+  const analysis = sanitizeAnalysis(input.analysis);
+
   return {
     id: isUuid(input.id) ? input.id : uid(),
     ms: Math.floor(input.ms),
@@ -81,5 +92,6 @@ export function sanitizeSolve(value: unknown): Solve | null {
     date: input.date,
     // Only a well-formed id can point at a session.
     ...(isUuid(input.sessionId) ? { sessionId: input.sessionId } : {}),
+    ...(analysis ? { analysis } : {}),
   };
 }

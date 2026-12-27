@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hideRunningTime: false,
   typeInTime: false,
   accent: DEFAULT_ACCENT,
+  camera: false,
 };
 
 /** Turns anything that claims to be settings, such as the stored copy, into settings. */
@@ -24,6 +25,7 @@ export function sanitizeSettings(value: unknown): Settings {
     hideRunningTime: input.hideRunningTime === true,
     typeInTime: input.typeInTime === true,
     accent: isAccentId(input.accent) ? input.accent : DEFAULT_SETTINGS.accent,
+    camera: input.camera === true,
   };
 }
 

@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useState } from "react";
-import { Check, Timer, Trash2 } from "lucide-react";
+import { Check, ListVideo, Timer, Trash2 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { effectiveMs } from "../lib/stats";
 import { fitDigits } from "../lib/fit";
 import { formatDateTime, formatTime } from "../lib/format";
 import type { Penalty, Solve } from "../lib/types";
+import { PhaseBar } from "../features/review/PhaseBar";
 
 interface SolveListProps {
   solves: Solve[];
@@ -15,6 +16,9 @@ interface SolveListProps {
   /** Set for a few seconds after a delete, so it can be taken back. */
   undo: { count: number } | null;
   onUndo: () => void;
+  /** The solve whose video is still around. */
+  clipSolveId: string | null;
+  onReview: (id: string) => void;
 }
 
 export const SolveList = memo(function SolveList({
@@ -25,6 +29,8 @@ export const SolveList = memo(function SolveList({
   onClear,
   undo,
   onUndo,
+  clipSolveId,
+  onReview,
 }: SolveListProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
@@ -220,10 +226,28 @@ export const SolveList = memo(function SolveList({
                         +2
                       </span>
                     ) : null}
+                    {solve.analysis ? (
+                      <PhaseBar
+                        analysis={solve.analysis}
+                        solveMs={solve.ms}
+                        className="ml-auto w-12 shrink-0"
+                      />
+                    ) : null}
                   </button>
 
                   {selecting ? null : (
                     <div className="flex shrink-0 items-center gap-0.5">
+                      {solve.analysis || solve.id === clipSolveId ? (
+                        <button
+                          type="button"
+                          aria-label={`Review solve ${number}`}
+                          title="Review"
+                          onClick={() => onReview(solve.id)}
+                          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-faint transition-colors hover:bg-white/[0.06] hover:text-accent pointer-coarse:size-8"
+                        >
+                          <ListVideo className="size-3.5" aria-hidden="true" />
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         aria-label={`Mark solve ${number} +2`}

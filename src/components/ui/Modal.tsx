@@ -10,7 +10,7 @@ interface ModalProps {
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "full";
   /** `lg` is for the one dialog with a tab strip under the title. */
   titleSize?: "md" | "lg";
 }
@@ -25,6 +25,7 @@ const widths = {
   md: "sm:max-w-2xl",
   lg: "sm:max-w-4xl",
   xl: "sm:max-w-5xl",
+  full: "h-[88svh] max-w-[1180px] sm:h-[92dvh]",
 };
 
 const FOCUSABLE =

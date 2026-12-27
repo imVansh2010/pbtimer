@@ -176,6 +176,12 @@ export function SettingsDialog({
               />
             ) : null}
             <Toggle
+              label="Camera review"
+              description="Records your 3×3 solves so you can mark each phase and see where the time went. Only the last video is kept, on this device. Put the cube in frame with yellow on top."
+              checked={settings.camera}
+              onChange={(camera) => onChange({ camera })}
+            />
+            <Toggle
               label="WCA inspection"
               description="Get 15 seconds to look at the cube before each solve. Going over is a +2, and 17 seconds is a DNF."
               checked={settings.inspection}

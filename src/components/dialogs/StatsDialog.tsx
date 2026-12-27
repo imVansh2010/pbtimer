@@ -19,6 +19,7 @@ import {
 import { PUZZLES, puzzleById } from "../../lib/puzzles";
 import { solvesOfSession } from "../../lib/sessions";
 import { DistributionChart, TrendChart } from "../charts";
+import { PhaseChart } from "../../features/review/PhaseChart";
 import type { PuzzleId, Session, Solve } from "../../lib/types";
 
 const TABS = [
@@ -214,6 +215,7 @@ function Charts({ solves }: { solves: Solve[] }) {
       <ChartSection title="Spread" caption="Taller bars mean more solves around that time.">
         <DistributionChart values={times} height={190} />
       </ChartSection>
+      <PhaseChart solves={solves} />
     </div>
   );
 }

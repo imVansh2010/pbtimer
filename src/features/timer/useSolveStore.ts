@@ -13,10 +13,10 @@ import {
   solvesOfSession,
   type ImportGroup,
 } from "../../lib/sessions";
-import { isSolve } from "../../lib/solve";
+import { isSolve, withCheckedAnalysis } from "../../lib/solve";
 import { computeStats, effectiveMs } from "../../lib/stats";
 import { readStore, STORAGE_KEYS, writeStore } from "../../lib/storage";
-import type { Penalty, PuzzleId, Session, Solve } from "../../lib/types";
+import type { Analysis, Penalty, PuzzleId, Session, Solve } from "../../lib/types";
 
 const MAX_SOLVES = 5000;
 /** How long the undo button for a deleted solve stays in the panel. */
@@ -24,7 +24,7 @@ const UNDO_MS = 5000;
 
 function readSolves(): Solve[] {
   const stored = readStore<unknown>(STORAGE_KEYS.solves, []);
-  return Array.isArray(stored) ? stored.filter(isSolve) : [];
+  return Array.isArray(stored) ? stored.filter(isSolve).map(withCheckedAnalysis) : [];
 }
 
 interface SolveStoreOptions {
@@ -117,10 +117,10 @@ export function useSolveStore({ puzzle, setPuzzle, resetDisplay }: SolveStoreOpt
   const stats = useMemo(() => computeStats(sessionSolves), [sessionSolves]);
   const allTime = useMemo(() => computeStats(eventSolves), [eventSolves]);
 
-  // Reading the penalty off the recorded solve keeps the timer in step with
-  // edits, and stops it showing a stale penalty if that solve is deleted.
-  const settledPenalty: Penalty = useMemo(
-    () => solves.find((solve) => solve.id === settledId)?.penalty ?? "ok",
+  // Reading the solve off the list keeps the timer in step with edits, and stops
+  // it showing a stale penalty if that solve is deleted.
+  const settledSolve = useMemo(
+    () => solves.find((solve) => solve.id === settledId) ?? null,
     [solves, settledId],
   );
 
@@ -159,6 +159,7 @@ export function useSolveStore({ puzzle, setPuzzle, resetDisplay }: SolveStoreOpt
         pbSeq.current += 1;
         setPb({ id: pbSeq.current, ms: effective, kind: best.kind, scope: best.scope });
       }
+      return solve.id;
     },
     [activeSession, allTime, eventSolves, puzzle, sessionSolves, sessions, stats],
   );
@@ -177,6 +178,18 @@ export function useSolveStore({ puzzle, setPuzzle, resetDisplay }: SolveStoreOpt
   const applyPenalty = useCallback((id: string, penalty: Penalty) => {
     setSolves((previous) =>
       previous.map((solve) => (solve.id === id ? { ...solve, penalty } : solve)),
+    );
+  }, []);
+
+  const setAnalysis = useCallback((id: string, analysis: Analysis | undefined) => {
+    setSolves((previous) =>
+      previous.map((solve) => {
+        if (solve.id !== id) return solve;
+        const next = { ...solve };
+        if (analysis) next.analysis = analysis;
+        else delete next.analysis;
+        return next;
+      }),
     );
   }, []);
 
@@ -307,13 +320,14 @@ export function useSolveStore({ puzzle, setPuzzle, resetDisplay }: SolveStoreOpt
     sessionSolves,
     stats,
     pb,
-    settledPenalty,
+    settledSolve,
     deletedSettled,
     undoCount: undoBuffer?.solves.length ?? 0,
     record,
     leaveView,
     clearDeletedMark,
     applyPenalty,
+    setAnalysis,
     deleteSolve,
     deleteSolves,
     undoDelete,

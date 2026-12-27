@@ -16,9 +16,10 @@ A speedcubing timer for 2×2, 3×3 and 4×4, with WCA scrambles, inspection, ave
 - A 2D view of the scrambled cube for 2×2 and 3×3
 - Solve history with scrambles, penalties, bulk delete and undo
 - A type-in mode for times from another timer (desktop only)
+- Camera review for 3×3: record a solve, mark cross, F2L, OLL, PLL and your pauses on the video, and see where you lost time
 - Text and JSON export, and an import that skips solves you already have
 
-Solves are stored in your browser and never uploaded. pbtimer keeps the newest 5,000.
+Solves are stored in your browser and never uploaded. pbtimer keeps the newest 5,000. Videos never leave your device either, and only the latest one is kept, until you close the page.
 
 ## Tech stack
 

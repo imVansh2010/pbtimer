@@ -1,4 +1,10 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { CubeNet, supportsNet } from "../../components/CubeNet";
 import { ScrambleBar } from "../../components/ScrambleBar";
@@ -8,6 +14,8 @@ import type { useTimer } from "../../hooks/useTimer";
 import { cn } from "../../lib/cn";
 import { puzzleById } from "../../lib/puzzles";
 import type { Penalty, PuzzleId, Settings } from "../../lib/types";
+import type { Camera } from "../../vision/useCamera";
+import { CameraTile } from "./CameraTile";
 
 interface TimerStageProps {
   timer: ReturnType<typeof useTimer>;
@@ -27,6 +35,10 @@ interface TimerStageProps {
   touch: boolean;
   typedMode: boolean;
   modalOpen: boolean;
+  /** Set while the camera is in use. */
+  camera: Camera | null;
+  /** What the last solve showed, placed under the time. */
+  result: ReactNode;
 }
 
 /** The scramble, the digits and the hint. The whole area works as the timer. */
@@ -46,12 +58,18 @@ export function TimerStage({
   touch,
   typedMode,
   modalOpen,
+  camera,
+  result,
 }: TimerStageProps) {
   /** The typed-time field, so a click anywhere on the stage can refocus it. */
   const typedTimeInput = useRef<HTMLInputElement>(null);
   /** True while a press that started on the stage is still waiting for its up. */
   const stagePress = useRef(false);
   const netAvailable = supportsNet(puzzle);
+  // With the camera on, the preview has the corner unless the net is asked for.
+  const [netOverCamera, setNetOverCamera] = useState(false);
+  const netShown = camera ? netAvailable && netOverCamera : showNet;
+  const toggleLabel = netShown ? (camera ? "Show camera" : "Hide cube state") : "Show cube state";
 
   // The typed-time field is the timer, so it holds focus unless a dialog owns
   // it; clicking anywhere on the stage puts the caret back.
@@ -87,7 +105,9 @@ export function TimerStage({
     const target = event.target;
     if (
       target instanceof Element &&
-      target.closest("button, a, input, select, textarea, [role='separator'], [role='listbox']")
+      target.closest(
+        "button, a, input, select, textarea, video, [role='separator'], [role='listbox']",
+      )
     ) {
       return;
     }
@@ -169,7 +189,7 @@ export function TimerStage({
       <div
         className={cn(
           "col-start-1 row-start-2 flex items-center justify-center px-3 py-2 sm:px-4",
-          focusing && "relative z-10 flex-1 py-0",
+          focusing ? "relative z-10 flex-1 py-0" : "relative",
         )}
       >
         <div
@@ -195,6 +215,8 @@ export function TimerStage({
             />
           )}
         </div>
+        {/* Out of the flow, so the digits don't move when it appears. */}
+        {result ? <div className="absolute inset-x-0 top-full z-10">{result}</div> : null}
       </div>
 
       <div
@@ -207,24 +229,29 @@ export function TimerStage({
             screens where there is room beside the hint. The toggle shares
             the same 16px left/bottom inset as the net so the block reads as
             one corner widget. */}
-        {netAvailable ? (
+        {netAvailable || camera ? (
           <div className="pointer-events-none absolute bottom-full left-4 mb-2 transition-opacity duration-200 @min-[700px]:bottom-4 @min-[700px]:mb-0">
             <div className="relative">
-              {showNet ? <CubeNet scramble={scramble} puzzle={puzzle} /> : null}
+              {/* The camera takes the net's corner; the toggle swaps them. */}
+              {netShown ? (
+                <CubeNet scramble={scramble} puzzle={puzzle} />
+              ) : camera ? (
+                <CameraTile camera={camera} />
+              ) : null}
               <button
                 type="button"
-                onClick={onToggleNet}
-                aria-pressed={showNet}
-                aria-label={showNet ? "Hide cube state" : "Show cube state"}
-                title={showNet ? "Hide cube state" : "Show cube state"}
+                onClick={camera ? () => setNetOverCamera((over) => !over) : onToggleNet}
+                aria-pressed={netShown}
+                aria-label={toggleLabel}
+                title={toggleLabel}
                 className={cn(
                   "pointer-events-auto grid size-5 cursor-pointer place-items-center rounded-[6px] border border-white/[0.07] text-faint transition-colors hover:border-white/[0.14] hover:text-chalk pointer-coarse:size-7",
-                  showNet
+                  netShown || camera
                     ? "absolute -bottom-2 -left-2 bg-ink-950"
                     : "relative bg-ink-950/60 hover:bg-white/[0.06]",
                 )}
               >
-                {showNet ? (
+                {netShown ? (
                   <ArrowDownLeft className="size-3" aria-hidden="true" />
                 ) : (
                   <ArrowUpRight className="size-3" aria-hidden="true" />

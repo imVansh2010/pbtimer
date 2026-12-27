@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   Download,
   FolderSync,
+  Video,
 } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { Tabs } from "../ui/Tabs";
@@ -47,6 +48,7 @@ const TABS = [
   { id: "solving", label: "Solving" },
   { id: "sessions", label: "Sessions" },
   { id: "stats", label: "Stats" },
+  { id: "camera", label: "Camera" },
   { id: "data", label: "Data" },
   { id: "keys", label: "Keys" },
 ] as const;
@@ -196,6 +198,32 @@ export function HelpDialog({ open, onClose }: HelpDialogProps) {
               <strong className="font-medium text-chalk-dim">all-time PB</strong>.
             </p>
           </Section>
+        ) : null}
+
+        {tab === "camera" ? (
+          <>
+            <Section
+              icon={<Video className="size-3.5" aria-hidden="true" />}
+              title="Reviewing a 3×3 solve"
+            >
+              <p>
+                Turn the camera on with its button in the header, and time your solve as usual. The
+                video stays on this device. Only the latest one is kept, until you close the page,
+                so download it if you want it.
+              </p>
+              <p>
+                Press <strong className="font-medium text-chalk-dim">Mark phases</strong> after a
+                solve. Move the video to your first turn, the end of the cross, F2L and OLL, and
+                your last turn, and press <kbd className="kbd">M</kbd> at each. Press{" "}
+                <kbd className="kbd">P</kbd> where a pause starts and again where it ends. Drag the
+                handles under the timeline to adjust.
+              </p>
+              <p>
+                In review, <kbd className="kbd">space</kbd> plays, the arrow keys step one frame and
+                1 to 4 jump to a phase.
+              </p>
+            </Section>
+          </>
         ) : null}
 
         {tab === "data" ? (

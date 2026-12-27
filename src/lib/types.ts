@@ -2,6 +2,29 @@ export type Penalty = "ok" | "plus2" | "dnf";
 
 export type PuzzleId = "222" | "333" | "444";
 
+export type Phase = "cross" | "f2l" | "oll" | "pll";
+
+/** One phase of a solve. Times are milliseconds from the timer's start. */
+export interface Split {
+  phase: Phase;
+  startMs: number;
+  endMs: number;
+  /** 1 for a mark placed by hand, lower for a detected one. */
+  confidence: number;
+  edited: boolean;
+}
+
+export interface Pause {
+  startMs: number;
+  endMs: number;
+}
+
+export interface Analysis {
+  /** Empty, or all four phases in order. */
+  splits: Split[];
+  pauses: Pause[];
+}
+
 export interface Solve {
   /** UUID, so an import can tell which solves it already has. */
   id: string;
@@ -14,6 +37,8 @@ export interface Solve {
   date: number;
   /** Session this solve belongs to. Solves from older files have none until adopted. */
   sessionId?: string;
+  /** Phase marks and pauses, once the solve has been reviewed. */
+  analysis?: Analysis;
 }
 
 /**
@@ -45,4 +70,6 @@ export interface Settings {
   typeInTime: boolean;
   /** Accent palette id from `lib/accents`. */
   accent: string;
+  /** Record 3×3 solves with the camera. */
+  camera: boolean;
 }
