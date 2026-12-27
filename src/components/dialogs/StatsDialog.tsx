@@ -123,10 +123,11 @@ function StatsContent({
       </div>
 
       <div
+        key={tab}
         role="tabpanel"
         id={`stats-panel-${tab}`}
         aria-labelledby={`stats-tab-${tab}`}
-        className="sm:min-h-[380px]"
+        className="animate-fade-in sm:min-h-[380px]"
       >
         {tab === "sessions" ? (
           <SessionBrowser

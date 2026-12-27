@@ -80,8 +80,9 @@ export const ScrambleBar = memo(function ScrambleBar({
             </div>
           ) : (
             <p
+              key={scramble}
               className={cn(
-                "text-center tracking-[0.02em] text-chalk",
+                "animate-fade-in text-center tracking-[0.02em] text-chalk",
                 long ? "text-pretty" : "text-balance",
                 type,
               )}

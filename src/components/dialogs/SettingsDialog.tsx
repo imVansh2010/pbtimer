@@ -108,10 +108,11 @@ export function SettingsDialog({
       />
 
       <div
+        key={tab}
         role="tabpanel"
         id={`settings-panel-${tab}`}
         aria-labelledby={`settings-tab-${tab}`}
-        className="min-h-[242px] sm:min-h-[320px]"
+        className="animate-fade-in min-h-[242px] sm:min-h-[320px]"
       >
         {tab === "appearance" ? (
           <section>

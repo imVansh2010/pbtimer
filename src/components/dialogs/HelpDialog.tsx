@@ -75,10 +75,11 @@ export function HelpDialog({ open, onClose }: HelpDialogProps) {
       </div>
 
       <div
+        key={tab}
         role="tabpanel"
         id={`help-panel-${tab}`}
         aria-labelledby={`help-tab-${tab}`}
-        className="min-h-[258px] space-y-4 sm:min-h-[320px] sm:space-y-6"
+        className="animate-fade-in min-h-[258px] space-y-4 sm:min-h-[320px] sm:space-y-6"
       >
         {tab === "basics" ? (
           <>

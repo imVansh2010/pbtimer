@@ -63,7 +63,10 @@ export const AnalysisPanel = memo(function AnalysisPanel({
                   </th>
                   <td className="py-1 pr-3" aria-hidden="true">
                     <div
-                      className={cn("h-1.5", top ? "bg-accent" : "bg-white/25")}
+                      className={cn(
+                        "h-1.5 origin-left animate-grow-x",
+                        top ? "bg-accent" : "bg-white/25",
+                      )}
                       style={{ width: `${(ms / longest.ms) * 100}%` }}
                     />
                   </td>

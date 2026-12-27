@@ -164,7 +164,11 @@ export const SolveList = memo(function SolveList({
               "pointer-fine:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:pointer-events-auto pointer-fine:group-focus-within:opacity-100";
 
             return (
-              <li key={solve.id}>
+              <li
+                key={solve.id}
+                // Only one just recorded, so switching sessions stays still.
+                className={cn(index === 0 && Date.now() - solve.date < 2000 && "animate-rise-in")}
+              >
                 <div
                   className={cn(
                     "group flex items-center gap-1 rounded-lg pr-1 transition-colors",

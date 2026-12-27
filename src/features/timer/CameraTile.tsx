@@ -32,7 +32,7 @@ export function CameraTile({
   return (
     <div
       className={cn(
-        "pointer-events-auto relative aspect-video w-44 overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-200",
+        "pointer-events-auto relative aspect-video w-44 overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-500 ease-in-out",
         compact
           ? "@min-[700px]:w-[min(24rem,42svh,max(11rem,50cqw-12rem))]"
           : "@min-[700px]:w-[min(24rem,42svh)]",
@@ -45,7 +45,7 @@ export function CameraTile({
           muted
           playsInline
           aria-label="Camera preview"
-          className="size-full -scale-x-100 object-cover"
+          className="size-full -scale-x-100 animate-[fade-in_600ms_ease-out] object-cover"
         />
       ) : null}
       <p

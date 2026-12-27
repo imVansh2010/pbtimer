@@ -19,7 +19,7 @@ export function ResultBar({ solve, solves, saving, onReview }: ResultBarProps) {
   const marked = (analysis?.splits.length ?? 0) > 0;
 
   return (
-    <div className="animate-fade-in mx-auto flex w-full max-w-md flex-col items-center gap-2 px-4">
+    <div className="animate-rise-in mx-auto flex w-full max-w-md flex-col items-center gap-2 px-4">
       {analysis ? <PhaseBar analysis={analysis} solveMs={solve.ms} className="w-full" /> : null}
       {report?.slowdowns[0] ? (
         <p className="text-center text-[13.5px] leading-5 text-muted">{report.slowdowns[0].text}</p>

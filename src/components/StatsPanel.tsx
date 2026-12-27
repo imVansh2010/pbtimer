@@ -20,7 +20,7 @@ function StatTile({ label, value, sub }: { label: string; value: string; sub: st
   const dnf = value === "DNF";
   const hasSub = sub !== "—";
   return (
-    <div className="@container px-1 py-2 even:pl-4">
+    <div className="@container px-2 py-2.5 text-center">
       <span className="eyebrow">{label}</span>
       {/* Sized against the column rather than fixed, so a long average steps
           down instead of running into its neighbour. */}
@@ -58,7 +58,7 @@ export const StatsPanel = memo(function StatsPanel({
           type="button"
           onClick={onOpenStats}
           disabled={disabled}
-          className="inline-flex cursor-pointer items-center gap-0.5 rounded-md px-1 py-0.5 text-[12px] text-accent transition-colors hover:underline disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2 pointer-coarse:py-1.5"
+          className="inline-flex cursor-pointer items-center gap-0.5 rounded-md py-0.5 text-[12px] text-accent transition-colors hover:underline disabled:pointer-events-none disabled:opacity-40 pointer-coarse:py-1.5"
         >
           All stats
           <ArrowUpRight className="size-3" aria-hidden="true" />
@@ -80,7 +80,7 @@ export const StatsPanel = memo(function StatsPanel({
         />
       </div>
 
-      <div className="px-1 pt-3 [@media(min-width:1024px)_and_(max-height:760px)]:hidden">
+      <div className="pt-3 [@media(min-width:1024px)_and_(max-height:760px)]:hidden">
         <div className="flex items-center justify-between text-[12px] text-faint">
           <span className="eyebrow">Trend</span>
           <span>last {trend.length || 30}</span>
@@ -93,7 +93,7 @@ export const StatsPanel = memo(function StatsPanel({
 
 function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="@container flex min-w-0 flex-col px-1 py-1.5">
+    <div className="@container flex min-w-0 flex-col px-1 py-2 text-center">
       <div className="text-[12px] text-faint">{label}</div>
       <div
         className={cn(
@@ -103,8 +103,7 @@ function MiniStat({ label, value, sub }: { label: string; value: string; sub?: s
       >
         <span style={{ fontSize: fitDigits(value, { max: "1em" }) }}>{value}</span>
       </div>
-      {/* Always drawn so all three values share one baseline, with or without a DNF count. */}
-      <div className="text-[12px] leading-[1.2] text-faint">{sub ?? "\u00a0"}</div>
+      {sub ? <div className="text-[12px] leading-[1.2] text-faint">{sub}</div> : null}
     </div>
   );
 }

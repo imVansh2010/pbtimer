@@ -165,7 +165,8 @@ export function TimerStage({
         focusing
           ? "flex flex-col"
           : cn(
-              "grid grid-cols-1",
+              // The digits glide, not jump, when the camera changes the rows.
+              "grid grid-cols-1 transition-[grid-template-rows] duration-600 ease-[cubic-bezier(0.45,0,0.2,1)]",
               camera ? "grid-rows-[3fr_auto_4fr]" : "grid-rows-[7fr_auto_8fr]",
             ),
       )}
@@ -255,7 +256,7 @@ export function TimerStage({
           <div className="pointer-events-none absolute bottom-full left-4 mb-2 @min-[700px]:bottom-4 @min-[700px]:mb-0">
             {camera ? (
               // Side by side on a narrow stage, so the digits keep their room.
-              <div className="flex flex-row-reverse items-end justify-end gap-3 @min-[700px]:flex-col @min-[700px]:items-start @min-[700px]:gap-2">
+              <div className="flex animate-rise-in flex-row-reverse items-end justify-end gap-3 @min-[700px]:flex-col @min-[700px]:items-start @min-[700px]:gap-2">
                 {netAvailable ? (
                   <Segmented
                     label="Corner view"
@@ -275,7 +276,7 @@ export function TimerStage({
                 )}
               </div>
             ) : (
-              <div className="relative">
+              <div className="relative animate-rise-in">
                 {netShown ? <CubeNet scramble={scramble} puzzle={puzzle} /> : null}
                 <button
                   type="button"

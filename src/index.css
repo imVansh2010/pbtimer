@@ -36,12 +36,27 @@
   --color-warn: #f0b34a;
   --color-bad: #f2595f;
 
-  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-fade-in: fade-in 260ms ease-out;
   --animate-fade-out: fade-out 150ms ease-in forwards;
-  --animate-panel-in: panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-panel-in: panel-in 280ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-panel-out: panel-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
-  --animate-check-in: check-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-slide-in: slide-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise-in: rise-in 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-grow-x: grow-x 750ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  --animate-check-in: check-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in: slide-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
 
   @keyframes check-in {
     from {
