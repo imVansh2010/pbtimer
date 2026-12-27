@@ -125,7 +125,7 @@ export function TimerDisplay({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 text-center text-[10px] font-medium tracking-[0.3em] whitespace-nowrap uppercase transition-colors duration-200",
+          "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 text-center text-[12px] font-medium tracking-[0.3em] whitespace-nowrap uppercase transition-colors duration-200",
           showCountdown
             ? overInspection
               ? "text-bad"

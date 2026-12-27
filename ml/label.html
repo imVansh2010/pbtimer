@@ -1,0 +1,113 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>pbtimer: check solve labels</title>
+<style>
+  body {
+    background: #000;
+    color: #eee;
+    font: 14px system-ui;
+    margin: 16px auto;
+    max-width: 960px;
+  }
+  video {
+    width: 100%;
+    max-height: 55vh;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 12px;
+  }
+  td,
+  th {
+    border-bottom: 1px solid #333;
+    padding: 4px 6px;
+    text-align: left;
+  }
+  button {
+    background: #222;
+    color: #eee;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] {
+    border-color: #5a9bff;
+  }
+</style>
+<p>
+  Video (eval/clips/session1.mp4): <input type="file" id="videoFile" accept="video/*" /> Labels
+  (eval/labels.json): <input type="file" id="labelsFile" accept=".json" />
+</p>
+<video id="video" controls muted></video>
+<p>
+  Click a time to jump there. "Set" replaces it with the current position. Left and right arrows
+  step one frame. When you're done, download the file and put it back in eval/.
+  <button id="save" disabled>Download labels.json</button>
+</p>
+<table id="table"></table>
+<script>
+  const FIELDS = ["timerStart", "crossDone", "f2lDone", "ollDone", "lastTurn", "timerStop"];
+  const video = document.getElementById("video");
+  const table = document.getElementById("table");
+  let labels = null;
+
+  function button(text, onClick) {
+    const element = document.createElement("button");
+    element.textContent = text;
+    element.onclick = onClick;
+    return element;
+  }
+
+  function render() {
+    table.replaceChildren();
+    const head = table.insertRow();
+    for (const name of ["solve", ...FIELDS, "checked"]) {
+      head.appendChild(document.createElement("th")).textContent = name;
+    }
+    for (const solve of labels.solves) {
+      const row = table.insertRow();
+      row.insertCell().textContent = `${solve.id} (${solve.set})`;
+      for (const field of FIELDS) {
+        const time = solve[field];
+        row.insertCell().append(
+          button(time === null ? "none" : time.toFixed(2), () => {
+            if (solve[field] !== null) video.currentTime = solve[field];
+          }),
+          button("set", () => {
+            solve[field] = Math.round(video.currentTime * 100) / 100;
+            render();
+          }),
+        );
+      }
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = solve.checkedByOwner;
+      box.onchange = () => (solve.checkedByOwner = box.checked);
+      row.insertCell().append(box);
+    }
+  }
+
+  document.getElementById("videoFile").onchange = (event) => {
+    video.src = URL.createObjectURL(event.target.files[0]);
+  };
+  document.getElementById("labelsFile").onchange = async (event) => {
+    labels = JSON.parse(await event.target.files[0].text());
+    document.getElementById("save").disabled = false;
+    render();
+  };
+  document.getElementById("save").onclick = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(labels, null, 2) + "\n"]));
+    link.download = "labels.json";
+    link.click();
+  };
+  addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    video.pause();
+    video.currentTime += step / 30;
+  });
+</script>

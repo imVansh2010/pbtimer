@@ -19,7 +19,7 @@ export function Toggle({ checked, onChange, label, description, disabled = false
       <div className="min-w-0">
         <div className="text-[14px] font-medium text-chalk sm:text-[15.5px]">{label}</div>
         {description ? (
-          <p className="mt-1 text-[12.5px] leading-[1.5] text-faint sm:text-[14px]">
+          <p className="mt-1 text-[13.5px] leading-[1.5] text-faint sm:text-[14px]">
             {description}
           </p>
         ) : null}
@@ -37,7 +37,7 @@ export function Toggle({ checked, onChange, label, description, disabled = false
           // The switch is smaller than a comfortable thumb target, so an
           // invisible padded area around it catches the tap instead.
           "before:absolute before:-inset-1.5 before:content-[''] pointer-coarse:before:-inset-3",
-          checked ? "border-accent/50 bg-accent/85" : "border-white/[0.08] bg-ink-700",
+          checked ? "border-accent/50 bg-accent/85" : "border-white/[0.13] bg-ink-700",
         )}
       >
         <span

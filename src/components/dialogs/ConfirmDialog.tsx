@@ -35,7 +35,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-[13px] leading-[1.6] text-muted sm:text-[14.5px]">{description}</p>
+      <p className="text-[14px] leading-[1.6] text-muted sm:text-[14.5px]">{description}</p>
     </Modal>
   );
 }

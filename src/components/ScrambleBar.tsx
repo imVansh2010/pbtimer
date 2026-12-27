@@ -50,10 +50,8 @@ export const ScrambleBar = memo(function ScrambleBar({
   return (
     <section className={cn("px-3 pt-3 sm:px-6 sm:pt-5", className)}>
       <div className={cn("mx-auto w-full", width)}>
-        <div className="mb-1.5 flex items-center justify-between pl-0.5">
-          <span className="text-[9px] font-medium uppercase tracking-[0.15em] text-faint">
-            Scramble · {puzzleLabel}
-          </span>
+        <div className="flex items-center justify-between">
+          <span className="eyebrow">{puzzleLabel} scramble</span>
           <div className="flex items-center gap-0.5">
             <IconButton
               label={copied ? "Scramble copied" : "Copy scramble"}
@@ -71,8 +69,8 @@ export const ScrambleBar = memo(function ScrambleBar({
 
         <div
           className={cn(
-            "panel flex min-h-[60px] items-center justify-center rounded-xl border border-white/[0.055] bg-ink-900/55 px-3 py-3",
-            "sm:min-h-[74px] sm:px-5 sm:py-3.5",
+            "flex min-h-[60px] items-center justify-center px-1 py-2",
+            "sm:min-h-[74px] sm:py-3",
           )}
         >
           {loading || !scramble ? (

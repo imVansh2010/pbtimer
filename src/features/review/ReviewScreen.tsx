@@ -200,7 +200,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
             className="mx-auto aspect-video max-h-[46svh] w-full cursor-pointer rounded-xl bg-black"
           />
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] px-4 py-5 text-[13px] text-faint">
+          <div className="flex items-center gap-3 rounded-xl border border-white/[0.13] px-4 py-5 text-[14px] text-faint">
             <VideoOff className="size-4 shrink-0" aria-hidden="true" />
             The video is gone. pbtimer only keeps the latest solve's clip, until you close the page.
           </div>
@@ -223,7 +223,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
                 <ChevronRight className="size-4" aria-hidden="true" />
               </IconButton>
             </div>
-            <p className="font-mono text-[13px] tabular-nums text-faint">
+            <p className="font-mono text-[14px] tabular-nums text-faint">
               <span ref={clock} className="text-chalk">
                 0.00
               </span>{" "}
@@ -267,7 +267,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
               <Button variant="primary" onClick={mark}>
                 <Flag className="size-3.5" aria-hidden="true" />
                 Mark: {MARK_LABELS[marks.length]}
-                <kbd className="kbd hidden sm:inline">M</kbd>
+                <kbd className="kbd max-sm:hidden">M</kbd>
               </Button>
             ) : null}
             {marks.length > 0 ? (
@@ -279,7 +279,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
             <Button variant="outline" onClick={markPause}>
               <Hourglass className="size-3.5" aria-hidden="true" />
               {pauseFrom === null ? "Pause starts here" : "Pause ends here"}
-              <kbd className="kbd hidden sm:inline">P</kbd>
+              <kbd className="kbd max-sm:hidden">P</kbd>
             </Button>
             {splits.length > 0 ? (
               <Button variant="ghost" onClick={() => save({ splits: [] })}>
@@ -291,7 +291,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
         ) : null}
 
         {marking ? (
-          <p className="text-[12.5px] leading-5 text-faint">
+          <p className="text-[13.5px] leading-5 text-faint">
             Move the video to each moment and mark it. You need five marks, from your first turn to
             your last.
           </p>
@@ -302,13 +302,13 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
         <section>
           <h3 className="eyebrow mb-2">Where you lost time</h3>
           {report && report.slowdowns.length > 0 ? (
-            <ol className="space-y-1">
+            <ol className="divide-y divide-white/[0.13] border-y border-white/[0.13]">
               {report.slowdowns.map((slowdown) => (
                 <li key={slowdown.text}>
                   <button
                     type="button"
                     onClick={() => seek(slowdown.atMs)}
-                    className="w-full cursor-pointer rounded-lg border border-white/[0.07] px-3 py-2 text-left text-[13px] leading-5 text-chalk-dim transition-colors hover:border-accent-line hover:text-chalk"
+                    className="w-full cursor-pointer py-2.5 text-left text-[14px] leading-5 text-chalk-dim transition-colors hover:text-accent"
                   >
                     {slowdown.text}
                   </button>
@@ -316,7 +316,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
               ))}
             </ol>
           ) : (
-            <p className="text-[13px] leading-5 text-faint">
+            <p className="text-[14px] leading-5 text-faint">
               {!report
                 ? "Mark the phases to see this."
                 : report.hasUsual
@@ -325,7 +325,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
             </p>
           )}
           {report && report.phases.length > 0 && !report.hasUsual ? (
-            <p className="mt-2 text-[12px] leading-5 text-faint">
+            <p className="mt-2 text-[13px] leading-5 text-faint">
               After {MIN_HISTORY} reviewed solves, pbtimer compares each one with your usual. You
               have {reviewed} before this one.
             </p>
@@ -335,7 +335,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
         {report && report.phases.length > 0 ? (
           <section>
             <h3 className="eyebrow mb-2">Phases</h3>
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[14px]">
               <thead className="sr-only">
                 <tr>
                   <th>Phase</th>
@@ -345,7 +345,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
               </thead>
               <tbody className="font-mono tabular-nums">
                 {report.phases.map((phase) => (
-                  <tr key={phase.phase} className="border-b border-white/[0.055]">
+                  <tr key={phase.phase} className="border-b border-white/[0.13]">
                     <th scope="row" className="py-1.5 text-left font-sans font-normal">
                       <span
                         className={`phase-${phase.phase} mr-2 inline-block size-2 rounded-sm`}
@@ -353,14 +353,14 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
                       {PHASE_LABELS[phase.phase]}
                     </th>
                     <td className="text-right text-chalk">{seconds(phase.ms)}</td>
-                    <td className="w-24 text-right text-faint">
+                    <td className="w-28 pl-3 text-right whitespace-nowrap text-faint">
                       {phase.pauseMs > 0 ? `${seconds(phase.pauseMs)} paused` : ""}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-[12px] leading-5 text-faint">
+            <p className="mt-2 text-[13px] leading-5 text-faint">
               First turn {seconds(report.startDelayMs!)} after the start. Timer stopped{" "}
               {seconds(report.stopDelayMs!)} after the last turn.
             </p>
@@ -376,7 +376,7 @@ function Review({ solve, solves, clip, onChange }: ReviewScreenProps) {
                   <button
                     type="button"
                     onClick={() => seek(pause.startMs)}
-                    className="flex-1 cursor-pointer rounded-md px-2 py-1 text-left font-mono text-[12.5px] tabular-nums text-chalk-dim hover:bg-white/[0.04]"
+                    className="flex-1 cursor-pointer rounded-md px-2 py-1 text-left font-mono text-[13.5px] tabular-nums text-chalk-dim hover:bg-white/[0.04]"
                   >
                     {seconds(pause.endMs - pause.startMs)} at {seconds(pause.startMs)}
                   </button>

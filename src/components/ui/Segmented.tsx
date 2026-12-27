@@ -14,7 +14,7 @@ interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-const selectedClass = "bg-accent-soft text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]";
+const selectedClass = "bg-white/[0.1] text-chalk";
 
 export function Segmented<T extends string>({
   value,
@@ -28,11 +28,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn(
-        "inline-flex items-center gap-0.5 rounded-xl border border-white/[0.06] bg-ink-900/80 p-0.5",
-        disabled && "opacity-45",
-        className,
-      )}
+      className={cn("inline-flex items-center gap-0.5", disabled && "opacity-45", className)}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -45,9 +41,9 @@ export function Segmented<T extends string>({
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              "relative cursor-pointer rounded-[9px] font-medium transition-[background-color,color,box-shadow] duration-150",
+              "relative cursor-pointer rounded-md font-medium transition-colors duration-150",
               "disabled:cursor-not-allowed",
-              "h-7 px-3 text-[11.5px] pointer-coarse:h-10 pointer-coarse:px-4",
+              "h-7 px-3 text-[12.5px] pointer-coarse:h-10 pointer-coarse:px-4",
               selected ? selectedClass : "text-faint hover:text-chalk-dim hover:bg-white/[0.04]",
             )}
           >

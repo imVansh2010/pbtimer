@@ -28,14 +28,14 @@ interface SectionProps {
 function Section({ icon, title, children }: SectionProps) {
   return (
     <section className="flex gap-2.5 sm:gap-3">
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-accent-line/50 bg-accent-soft text-accent pointer-coarse:size-8">
+      <span className="mt-0.5 flex h-6 w-5 shrink-0 items-center justify-center text-faint">
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="text-[13.5px] font-semibold tracking-[-0.01em] text-chalk sm:text-[15.5px]">
+        <h3 className="text-[14.5px] font-semibold tracking-[-0.01em] text-chalk sm:text-[15.5px]">
           {title}
         </h3>
-        <div className="mt-1 space-y-1.5 text-[12.5px] leading-[1.65] text-muted sm:text-[14.5px]">
+        <div className="mt-1 space-y-1.5 text-[13.5px] leading-[1.65] text-muted sm:text-[14.5px]">
           {children}
         </div>
       </div>
@@ -58,32 +58,27 @@ type TabId = (typeof TABS)[number]["id"];
 export function HelpDialog({ open, onClose }: HelpDialogProps) {
   const [tab, setTab] = useState<TabId>("basics");
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="How pbtimer works"
-      description="A quick guide to timing, sessions, stats and backups."
-      size="lg"
-      titleSize="lg"
-    >
+    <Modal open={open} onClose={onClose} title="How pbtimer works" size="lg" titleSize="lg">
       {/* A scroll container clips at its padding edge, and the focus ring is
           drawn outside the tab, so the strip keeps 6px of padding on every side.
           The negative margins put the row back where it was. */}
-      <Tabs
-        id="help"
-        label="Help sections"
-        tabs={TABS}
-        value={tab}
-        onChange={setTab}
-        className="-mx-1.5 -mt-1.5 mb-3.5 overflow-x-auto sm:mb-5 p-1.5"
-        tabClassName="shrink-0 px-2.5 text-[12.5px] sm:px-3.5 sm:py-1.5 sm:text-[14.5px]"
-      />
+      <div className="-mx-1.5 -mt-1.5 mb-3.5 overflow-x-auto p-1.5 sm:mb-5">
+        <Tabs
+          id="help"
+          label="Help sections"
+          tabs={TABS}
+          value={tab}
+          onChange={setTab}
+          className="w-max min-w-full"
+          tabClassName="shrink-0 px-0.5 text-[13.5px] sm:text-[14.5px]"
+        />
+      </div>
 
       <div
         role="tabpanel"
         id={`help-panel-${tab}`}
         aria-labelledby={`help-tab-${tab}`}
-        className="min-h-[258px] space-y-4 sm:min-h-[440px] sm:space-y-7"
+        className="min-h-[258px] space-y-4 sm:min-h-[320px] sm:space-y-6"
       >
         {tab === "basics" ? (
           <>
@@ -212,9 +207,9 @@ export function HelpDialog({ open, onClose }: HelpDialogProps) {
                 so download it if you want it.
               </p>
               <p>
-                Press <strong className="font-medium text-chalk-dim">Mark phases</strong> after a
-                solve. Move the video to your first turn, the end of the cross, F2L and OLL, and
-                your last turn, and press <kbd className="kbd">M</kbd> at each. Press{" "}
+                Press <strong className="font-medium text-chalk-dim">Analyze this solve</strong>{" "}
+                after a solve. Move the video to your first turn, the end of the cross, F2L and OLL,
+                and your last turn, and press <kbd className="kbd">M</kbd> at each. Press{" "}
                 <kbd className="kbd">P</kbd> where a pause starts and again where it ends. Drag the
                 handles under the timeline to adjust.
               </p>

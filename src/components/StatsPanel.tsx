@@ -1,4 +1,4 @@
-import { memo, useId } from "react";
+import { memo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { formatStat } from "../lib/format";
 import { fitDigits } from "../lib/fit";
@@ -20,22 +20,20 @@ function StatTile({ label, value, sub }: { label: string; value: string; sub: st
   const dnf = value === "DNF";
   const hasSub = sub !== "—";
   return (
-    <div className="panel @container rounded-xl border border-white/[0.055] bg-ink-900/70 px-2.5 py-2 sm:px-3 sm:py-2.5">
-      <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-faint">
-        {label}
-      </span>
-      {/* Sized against the card rather than fixed, so a long average steps down
-          instead of running over the edge of its tile. */}
+    <div className="@container px-1 py-2 even:pl-4">
+      <span className="eyebrow">{label}</span>
+      {/* Sized against the column rather than fixed, so a long average steps
+          down instead of running into its neighbour. */}
       <div
         className={cn(
-          "mt-1.5 font-mono text-[21px] leading-none tabular-nums tracking-[-0.02em] whitespace-nowrap sm:text-[23px]",
+          "mt-1 font-mono text-[22px] leading-none tabular-nums tracking-[-0.02em] whitespace-nowrap",
           dnf ? "text-bad" : "text-chalk",
         )}
       >
         <span style={{ fontSize: fitDigits(value, { max: "1em" }) }}>{value}</span>
       </div>
-      <div className="mt-2 truncate text-[10px] text-faint">
-        best <span className={hasSub ? "text-accent" : "text-muted"}>{sub}</span>
+      <div className="mt-1 truncate text-[12px] text-faint">
+        best <span className={cn("font-mono", hasSub ? "text-accent" : "text-muted")}>{sub}</span>
       </div>
     </div>
   );
@@ -53,26 +51,26 @@ export const StatsPanel = memo(function StatsPanel({
     <section className="px-3 pt-3 sm:px-4 sm:pt-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-baseline gap-1.5">
-          <span className="eyebrow truncate">{sessionName}</span>
-          <span className="shrink-0 font-mono text-[10px] text-faint">{eventLabel}</span>
+          <span className="truncate text-[14px] font-medium text-chalk">{sessionName}</span>
+          <span className="shrink-0 font-mono text-[12px] text-faint">{eventLabel}</span>
         </h2>
         <button
           type="button"
           onClick={onOpenStats}
           disabled={disabled}
-          className="inline-flex cursor-pointer items-center gap-0.5 rounded-md px-1 py-0.5 text-[11px] text-muted transition-colors hover:text-chalk disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2 pointer-coarse:py-1.5"
+          className="inline-flex cursor-pointer items-center gap-0.5 rounded-md px-1 py-0.5 text-[12px] text-accent transition-colors hover:underline disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2 pointer-coarse:py-1.5"
         >
           All stats
           <ArrowUpRight className="size-3" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="mt-2 grid grid-cols-2 divide-x divide-white/[0.13] border-y border-white/[0.13]">
         <StatTile label="Ao5" value={formatStat(stats.ao5)} sub={formatStat(stats.bestAo5)} />
         <StatTile label="Ao12" value={formatStat(stats.ao12)} sub={formatStat(stats.bestAo12)} />
       </div>
 
-      <div className="mt-2 grid grid-cols-3 divide-x divide-white/[0.055] overflow-hidden rounded-xl border border-white/[0.055] bg-ink-900/45">
+      <div className="grid grid-cols-3 border-b border-white/[0.13]">
         <MiniStat label="Best" value={formatStat(stats.best)} />
         <MiniStat label="Mean" value={formatStat(stats.mean)} />
         <MiniStat
@@ -82,9 +80,9 @@ export const StatsPanel = memo(function StatsPanel({
         />
       </div>
 
-      <div className="mt-2 rounded-xl border border-white/[0.055] bg-ink-900/35 px-2.5 pb-1.5 pt-2 sm:px-3 sm:pb-2">
-        <div className="flex items-center justify-between text-[9.5px] uppercase tracking-[0.16em] text-faint">
-          <span>Trend</span>
+      <div className="px-1 pt-3 [@media(min-width:1024px)_and_(max-height:760px)]:hidden">
+        <div className="flex items-center justify-between text-[12px] text-faint">
+          <span className="eyebrow">Trend</span>
           <span>last {trend.length || 30}</span>
         </div>
         <TrendChart values={trend} />
@@ -95,24 +93,23 @@ export const StatsPanel = memo(function StatsPanel({
 
 function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="@container flex min-w-0 flex-col items-center justify-center px-1.5 py-1.5 text-center sm:px-2 sm:py-2">
-      <div className="text-[9.5px] uppercase tracking-[0.14em] text-faint">{label}</div>
+    <div className="@container flex min-w-0 flex-col px-1 py-1.5">
+      <div className="text-[12px] text-faint">{label}</div>
       <div
         className={cn(
-          "mt-1 w-full font-mono text-[12.5px] tabular-nums whitespace-nowrap sm:text-[13.5px]",
+          "mt-0.5 w-full font-mono text-[14px] tabular-nums whitespace-nowrap",
           value === "DNF" ? "text-bad" : "text-chalk-dim",
         )}
       >
         <span style={{ fontSize: fitDigits(value, { max: "1em" }) }}>{value}</span>
       </div>
       {/* Always drawn so all three values share one baseline, with or without a DNF count. */}
-      <div className="mt-0.5 text-[9px] leading-[1.2] text-faint">{sub ?? "\u00a0"}</div>
+      <div className="text-[12px] leading-[1.2] text-faint">{sub ?? "\u00a0"}</div>
     </div>
   );
 }
 
 function TrendChart({ values }: { values: number[] }) {
-  const gradientId = useId().replace(/:/g, "");
   const hasData = values.length >= 2;
 
   const width = 300;
@@ -142,16 +139,6 @@ function TrendChart({ values }: { values: number[] }) {
           className="h-full w-full"
           aria-hidden="true"
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <polygon
-            points={`0,${height} ${points} ${width},${height}`}
-            fill={`url(#${gradientId})`}
-          />
           <polyline
             points={points}
             fill="none"
@@ -163,7 +150,7 @@ function TrendChart({ values }: { values: number[] }) {
           />
         </svg>
       ) : (
-        <div className="flex h-full items-center text-[10.5px] text-faint">
+        <div className="flex h-full items-center text-[12px] text-faint">
           Do two solves to see your trend.
         </div>
       )}

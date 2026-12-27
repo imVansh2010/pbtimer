@@ -17,3 +17,11 @@ docs/PROGRESS.md
 docs/ARCHITECTURE.md
 docs/VISION.md
 docs/DESIGN.md
+
+# Videos, training data and the Python environment
+eval/clips/
+eval/work/
+ml/.venv/
+ml/data/
+ml/runs/
+__pycache__/

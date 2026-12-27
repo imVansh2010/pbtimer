@@ -20,6 +20,13 @@
   --color-muted: #9b9bab;
   --color-faint: #82828f;
 
+  /* Corners: just enough to be soft. */
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.3125rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.5rem;
+
   /* Signal — accent values are re-written at runtime by the colour setting. */
   --color-accent: #4c8dff;
   --color-accent-strong: #7aa9ff;
@@ -33,6 +40,22 @@
   --animate-fade-out: fade-out 150ms ease-in forwards;
   --animate-panel-in: panel-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-panel-out: panel-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-check-in: check-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes check-in {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+  }
 
   @keyframes fade-in {
     from {
@@ -98,7 +121,7 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+    background: color-mix(in oklab, var(--color-accent) 50%, transparent);
     color: #fff;
   }
 
@@ -140,37 +163,18 @@
 }
 
 @layer components {
-  /* Tactility without a metallic sheen: flat colour, a hairline top light
-     and a contact shadow so controls sink when pressed. */
-  .tactile {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.07),
-      inset 0 -1px 0 rgb(0 0 0 / 0.32),
-      0 1px 1px rgb(0 0 0 / 0.45),
-      0 8px 18px -12px rgb(0 0 0 / 0.9);
-  }
-
-  .tactile:active:not(:disabled) {
-    box-shadow:
-      inset 0 2px 5px rgb(0 0 0 / 0.32),
-      inset 0 -1px 0 rgb(255 255 255 / 0.03);
-  }
-
+  /* Floating menus and toasts need to lift off the black; nothing else does. */
   .panel {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.045),
-      0 24px 48px -40px rgb(0 0 0 / 1);
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.9);
   }
 
+  /* A section label. Sentence case, so it reads as a heading and not as decor. */
   .eyebrow {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
 
-  /* Keycaps glow in the accent instead of reading as a grey slab. */
   .kbd {
     display: inline-flex;
     align-items: center;
@@ -178,11 +182,10 @@
     min-width: 1.35rem;
     height: 1.35rem;
     padding: 0 0.34rem;
-    border-radius: 0.375rem;
-    border: 1px solid color-mix(in oklab, var(--color-accent) 42%, transparent);
-    background: color-mix(in oklab, var(--color-accent) 14%, transparent);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
-    color: var(--color-accent-strong);
+    border-radius: 0.3125rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-bottom-width: 2px;
+    color: var(--color-chalk-dim);
     font-family: var(--font-mono);
     font-size: 10px;
     line-height: 1;
@@ -208,19 +211,18 @@
 }
 
 @layer components {
-  /* Four steps of the accent, so phases match whichever colour is chosen. Each
-     also carries a text label; the shade is never the only clue. */
+  /* Four greys for the phases; each also carries a text label. */
   .phase-cross {
-    background-color: color-mix(in oklab, var(--color-accent) 62%, var(--color-ink-900));
+    background-color: color-mix(in oklab, var(--color-chalk) 48%, var(--color-ink-950));
   }
   .phase-f2l {
-    background-color: color-mix(in oklab, var(--color-accent) 50%, var(--color-ink-900));
+    background-color: color-mix(in oklab, var(--color-chalk) 39%, var(--color-ink-950));
   }
   .phase-oll {
-    background-color: color-mix(in oklab, var(--color-accent) 39%, var(--color-ink-900));
+    background-color: color-mix(in oklab, var(--color-chalk) 31%, var(--color-ink-950));
   }
   .phase-pll {
-    background-color: color-mix(in oklab, var(--color-accent) 29%, var(--color-ink-900));
+    background-color: color-mix(in oklab, var(--color-chalk) 25%, var(--color-ink-950));
   }
 
   .hatched {

@@ -18,11 +18,11 @@ export function ShortcutList() {
             <span className="flex w-[88px] shrink-0 items-center sm:w-[92px]">
               <kbd className="kbd">{key}</kbd>
             </span>
-            <span className="text-[13px] leading-[1.5] sm:text-[14.5px] text-muted">{action}</span>
+            <span className="text-[14px] leading-[1.5] sm:text-[14.5px] text-muted">{action}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-[12.5px] leading-[1.5] text-faint sm:text-[14px]">
+      <p className="mt-4 text-[13.5px] leading-[1.5] text-faint sm:text-[14px]">
         Shortcuts are off while you're typing in a text field.
       </p>
     </section>

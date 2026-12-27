@@ -95,10 +95,10 @@ export function Timeline({
             )}
             style={{ left: at(split.startMs), width: at(split.endMs - split.startMs) }}
           >
-            <span className="truncate text-[11px] font-medium text-chalk">
+            <span className="truncate text-[12px] font-medium text-chalk">
               {PHASE_LABELS[split.phase]}
             </span>
-            <span className="truncate font-mono text-[10.5px] tabular-nums text-chalk-dim">
+            <span className="truncate font-mono text-[12px] tabular-nums text-chalk-dim">
               {seconds(split.endMs - split.startMs)}
             </span>
           </div>

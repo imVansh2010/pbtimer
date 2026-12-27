@@ -41,7 +41,11 @@ export function Tabs<T extends string>({
   }
 
   return (
-    <div role="tablist" aria-label={label} className={cn("flex gap-1", className)}>
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn("flex gap-4 border-b border-white/[0.13]", className)}
+    >
       {tabs.map((tab, index) => {
         const selected = tab.id === value;
         return (
@@ -60,10 +64,10 @@ export function Tabs<T extends string>({
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "cursor-pointer rounded-lg py-1 font-medium transition-colors pointer-coarse:py-2",
+              "-mb-px cursor-pointer border-b py-2 font-medium transition-colors pointer-coarse:py-2.5",
               selected
-                ? "bg-white/[0.07] text-chalk shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                : "text-faint hover:bg-white/[0.035] hover:text-chalk-dim",
+                ? "border-accent text-chalk"
+                : "border-transparent text-faint hover:text-chalk-dim",
               tabClassName,
             )}
           >

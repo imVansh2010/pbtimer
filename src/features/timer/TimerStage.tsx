@@ -8,6 +8,8 @@ import {
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { CubeNet, supportsNet } from "../../components/CubeNet";
 import { ScrambleBar } from "../../components/ScrambleBar";
+import { Button } from "../../components/ui/Button";
+import { Segmented } from "../../components/ui/Segmented";
 import { TimerDisplay } from "../../components/TimerDisplay";
 import { TypeInTimer } from "../../components/TypeInTimer";
 import type { useTimer } from "../../hooks/useTimer";
@@ -37,6 +39,8 @@ interface TimerStageProps {
   modalOpen: boolean;
   /** Set while the camera is in use. */
   camera: Camera | null;
+  /** Set while the camera could be turned on and isn't. */
+  onEnableCamera: (() => void) | null;
   /** What the last solve showed, placed under the time. */
   result: ReactNode;
 }
@@ -59,6 +63,7 @@ export function TimerStage({
   typedMode,
   modalOpen,
   camera,
+  onEnableCamera,
   result,
 }: TimerStageProps) {
   /** The typed-time field, so a click anywhere on the stage can refocus it. */
@@ -69,7 +74,7 @@ export function TimerStage({
   // With the camera on, the preview has the corner unless the net is asked for.
   const [netOverCamera, setNetOverCamera] = useState(false);
   const netShown = camera ? netAvailable && netOverCamera : showNet;
-  const toggleLabel = netShown ? (camera ? "Show camera" : "Hide cube state") : "Show cube state";
+  const toggleLabel = netShown ? "Hide cube state" : "Show cube state";
 
   // The typed-time field is the timer, so it holds focus unless a dialog owns
   // it; clicking anywhere on the stage puts the caret back.
@@ -157,7 +162,12 @@ export function TimerStage({
         // a single column holding only the timer, which then fills it. With
         // the panel collapsed too (below), the digits are centred in the
         // whole window rather than in the leftover column.
-        focusing ? "flex flex-col" : "grid grid-cols-1 grid-rows-[1fr_auto_1fr]",
+        focusing
+          ? "flex flex-col"
+          : cn(
+              "grid grid-cols-1",
+              camera ? "grid-rows-[3fr_auto_4fr]" : "grid-rows-[7fr_auto_8fr]",
+            ),
       )}
     >
       {/* Hidden rather than unmounted while focusing: keeping the children in
@@ -216,7 +226,17 @@ export function TimerStage({
           )}
         </div>
         {/* Out of the flow, so the digits don't move when it appears. */}
-        {result ? <div className="absolute inset-x-0 top-full z-10">{result}</div> : null}
+        {result ? (
+          <div
+            className={cn(
+              "absolute inset-x-0 top-full z-10",
+              // Narrower beside the preview, which takes the left corner.
+              camera && "@min-[700px]:mx-auto @min-[700px]:max-w-xs",
+            )}
+          >
+            {result}
+          </div>
+        ) : null}
       </div>
 
       <div
@@ -229,41 +249,77 @@ export function TimerStage({
             screens where there is room beside the hint. The toggle shares
             the same 16px left/bottom inset as the net so the block reads as
             one corner widget. */}
+        {/* The preview, or the cube net. Above the hint on a narrow stage,
+            in the bottom corner where there is room beside it. */}
         {netAvailable || camera ? (
-          <div className="pointer-events-none absolute bottom-full left-4 mb-2 transition-opacity duration-200 @min-[700px]:bottom-4 @min-[700px]:mb-0">
-            <div className="relative">
-              {/* The camera takes the net's corner; the toggle swaps them. */}
-              {netShown ? (
-                <CubeNet scramble={scramble} puzzle={puzzle} />
-              ) : camera ? (
-                <CameraTile camera={camera} />
-              ) : null}
-              <button
-                type="button"
-                onClick={camera ? () => setNetOverCamera((over) => !over) : onToggleNet}
-                aria-pressed={netShown}
-                aria-label={toggleLabel}
-                title={toggleLabel}
-                className={cn(
-                  "pointer-events-auto grid size-5 cursor-pointer place-items-center rounded-[6px] border border-white/[0.07] text-faint transition-colors hover:border-white/[0.14] hover:text-chalk pointer-coarse:size-7",
-                  netShown || camera
-                    ? "absolute -bottom-2 -left-2 bg-ink-950"
-                    : "relative bg-ink-950/60 hover:bg-white/[0.06]",
-                )}
-              >
+          <div className="pointer-events-none absolute bottom-full left-4 mb-2 @min-[700px]:bottom-4 @min-[700px]:mb-0">
+            {camera ? (
+              // Side by side on a narrow stage, so the digits keep their room.
+              <div className="flex flex-row-reverse items-end justify-end gap-3 @min-[700px]:flex-col @min-[700px]:items-start @min-[700px]:gap-2">
+                {netAvailable ? (
+                  <Segmented
+                    label="Corner view"
+                    className="pointer-events-auto"
+                    value={netShown ? "cube" : "camera"}
+                    onChange={(view) => setNetOverCamera(view === "cube")}
+                    options={[
+                      { value: "camera", label: "Camera" },
+                      { value: "cube", label: "Cube" },
+                    ]}
+                  />
+                ) : null}
                 {netShown ? (
-                  <ArrowDownLeft className="size-3" aria-hidden="true" />
+                  <CubeNet scramble={scramble} puzzle={puzzle} />
                 ) : (
-                  <ArrowUpRight className="size-3" aria-hidden="true" />
+                  <CameraTile camera={camera} compact={result !== null} />
                 )}
-              </button>
-            </div>
+              </div>
+            ) : (
+              <div className="relative">
+                {netShown ? <CubeNet scramble={scramble} puzzle={puzzle} /> : null}
+                <button
+                  type="button"
+                  onClick={onToggleNet}
+                  aria-pressed={netShown}
+                  aria-label={toggleLabel}
+                  title={toggleLabel}
+                  className={cn(
+                    "pointer-events-auto grid size-6 cursor-pointer place-items-center rounded-md border border-white/[0.13] text-faint transition-colors hover:border-white/[0.16] hover:text-chalk pointer-coarse:size-8",
+                    netShown ? "absolute -bottom-2 -left-2 bg-ink-950" : "relative",
+                  )}
+                >
+                  {netShown ? (
+                    <ArrowDownLeft className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* The way into the camera for someone who hasn't found it. */}
+        {onEnableCamera ? (
+          <div className="mb-2 flex items-center gap-3 px-4 lg:hidden @min-[700px]:absolute @min-[700px]:right-4 @min-[700px]:bottom-4 @min-[700px]:mb-0 @min-[700px]:max-w-[13rem] @min-[700px]:flex-col @min-[700px]:items-end @min-[700px]:gap-2 @min-[700px]:px-0">
+            <p className="text-[13px] leading-5 text-muted @min-[700px]:text-right">
+              Film your solves to see where they slow down.
+            </p>
+            <Button variant="default" size="sm" onClick={onEnableCamera}>
+              Turn on camera
+            </Button>
           </div>
         ) : null}
 
         {/* A phone drives the timer by touch, so the keyboard hint is just
             a line of text eating the vertical space the digits want. */}
-        <p className="hidden h-5 items-center gap-2 text-[11px] text-faint transition-opacity duration-200 sm:flex">
+        <p
+          className={cn(
+            "hidden h-5 items-center gap-2 text-[12px] text-faint transition-opacity duration-200 sm:flex",
+            // The preview has the left corner, so the hint moves out of its way.
+            camera && "@min-[700px]:mr-4 @min-[700px]:self-end",
+          )}
+        >
           {touch ? null : typedMode ? (
             <kbd className="kbd">enter</kbd>
           ) : (

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { VideoOff } from "lucide-react";
+import { cn } from "../../lib/cn";
 import type { Camera, CameraState } from "../../vision/useCamera";
 
 const STATUS: Record<CameraState, string> = {
@@ -13,7 +13,14 @@ const STATUS: Record<CameraState, string> = {
 };
 
 /** The live preview, mirrored like any webcam view. The recording is not. */
-export function CameraTile({ camera }: { camera: Camera }) {
+export function CameraTile({
+  camera,
+  compact,
+}: {
+  camera: Camera;
+  /** A result is under the time, so the preview gives it room. */
+  compact: boolean;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const { state, stream, retry } = camera;
   const broken = state !== "ready" && state !== "starting" && state !== "off";
@@ -23,28 +30,39 @@ export function CameraTile({ camera }: { camera: Camera }) {
   }, [stream]);
 
   return (
-    <div className="pointer-events-auto w-40 sm:w-52">
-      <div className="grid aspect-video place-items-center overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900">
-        {stream ? (
-          <video
-            ref={video}
-            autoPlay
-            muted
-            playsInline
-            aria-label="Camera preview"
-            className="size-full -scale-x-100 object-cover"
-          />
-        ) : (
-          <VideoOff className="size-5 text-faint" aria-hidden="true" />
+    <div
+      className={cn(
+        "pointer-events-auto relative aspect-video w-44 overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-200",
+        compact
+          ? "@min-[700px]:w-[min(24rem,42svh,max(11rem,50cqw-12rem))]"
+          : "@min-[700px]:w-[min(24rem,42svh)]",
+      )}
+    >
+      {stream ? (
+        <video
+          ref={video}
+          autoPlay
+          muted
+          playsInline
+          aria-label="Camera preview"
+          className="size-full -scale-x-100 object-cover"
+        />
+      ) : null}
+      <p
+        role="status"
+        className={cn(
+          "absolute text-[12px] leading-4",
+          stream
+            ? "bottom-1 left-1 rounded-sm bg-black/70 px-1.5 text-chalk"
+            : "inset-0 grid place-content-center px-2 text-center text-muted",
         )}
-      </div>
-      <p role="status" className="mt-1.5 pl-4 text-[11px] leading-4 text-faint">
+      >
         {STATUS[state]}
         {broken ? (
           <button
             type="button"
             onClick={retry}
-            className="ml-1.5 cursor-pointer text-accent underline underline-offset-2"
+            className="cursor-pointer text-chalk underline underline-offset-2"
           >
             Try again
           </button>

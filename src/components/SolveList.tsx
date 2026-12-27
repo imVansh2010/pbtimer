@@ -63,21 +63,21 @@ export const SolveList = memo(function SolveList({
   const allSelected = solves.length > 0 && selected.size === solves.length;
 
   return (
-    <section className="relative mt-3 flex min-h-0 flex-1 flex-col border-t border-white/[0.055]">
+    <section className="relative mt-3 flex min-h-0 flex-1 flex-col lg:min-h-[14rem] border-t-2 border-white/[0.13]">
       <header className="flex h-10 shrink-0 items-center justify-between gap-2 px-3 sm:px-4">
         {selecting ? (
           <>
-            <span className="min-w-0 text-[11px] text-faint">
+            <span className="min-w-0 animate-slide-in text-[12px] text-faint">
               <span className="font-mono text-chalk-dim">{selected.size}</span> of {solves.length}{" "}
               selected
             </span>
-            <div className="flex shrink-0 items-center gap-0.5">
+            <div className="flex shrink-0 animate-slide-in items-center gap-0.5">
               <button
                 type="button"
                 onClick={() =>
                   setSelected(allSelected ? new Set() : new Set(solves.map((solve) => solve.id)))
                 }
-                className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-muted transition-colors hover:bg-white/[0.05] hover:text-chalk pointer-coarse:px-2.5 pointer-coarse:py-2"
+                className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-muted transition-colors hover:bg-white/[0.05] hover:text-chalk pointer-coarse:px-2.5 pointer-coarse:py-2"
               >
                 {allSelected ? "None" : "All"}
               </button>
@@ -89,7 +89,7 @@ export const SolveList = memo(function SolveList({
                   setSelected(new Set());
                   setSelecting(false);
                 }}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-bad transition-colors hover:bg-bad/12 disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-medium text-bad transition-colors hover:bg-bad/12 disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
               >
                 <Trash2 className="size-3" aria-hidden="true" />
                 Delete
@@ -100,7 +100,7 @@ export const SolveList = memo(function SolveList({
                   setSelecting(false);
                   setSelected(new Set());
                 }}
-                className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-faint transition-colors hover:bg-white/[0.05] hover:text-chalk pointer-coarse:px-2.5 pointer-coarse:py-2"
+                className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-faint transition-colors hover:bg-white/[0.05] hover:text-chalk pointer-coarse:px-2.5 pointer-coarse:py-2"
               >
                 Done
               </button>
@@ -108,16 +108,16 @@ export const SolveList = memo(function SolveList({
           </>
         ) : (
           <>
-            <h2 className="flex min-w-0 items-baseline gap-1.5">
+            <h2 className="flex min-w-0 animate-fade-in items-baseline gap-1.5">
               <span className="eyebrow">Solves</span>
-              <span className="font-mono text-[10.5px] text-faint">{solves.length}</span>
+              <span className="font-mono text-[12px] text-faint">{solves.length}</span>
             </h2>
             <div className="flex shrink-0 items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => setSelecting(true)}
                 disabled={solves.length === 0}
-                className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-faint transition-colors hover:bg-white/[0.05] hover:text-chalk disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
+                className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-faint transition-colors hover:bg-white/[0.05] hover:text-chalk disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
               >
                 Select
               </button>
@@ -125,7 +125,7 @@ export const SolveList = memo(function SolveList({
                 type="button"
                 onClick={onClear}
                 disabled={solves.length === 0}
-                className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] text-faint transition-colors hover:bg-bad/10 hover:text-bad disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
+                className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-faint transition-colors hover:bg-bad/10 hover:text-bad disabled:pointer-events-none disabled:opacity-40 pointer-coarse:px-2.5 pointer-coarse:py-2"
               >
                 Clear
               </button>
@@ -136,11 +136,9 @@ export const SolveList = memo(function SolveList({
 
       {solves.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-          <div className="rounded-full border border-accent-line/60 bg-accent-soft p-2.5 text-accent">
-            <Timer className="size-4" aria-hidden="true" />
-          </div>
-          <p className="text-[12.5px] text-muted">No solves in this session yet</p>
-          <p className="text-[11px] leading-5 text-faint">
+          <Timer className="size-5 text-faint" aria-hidden="true" />
+          <p className="text-[13.5px] text-muted">No solves in this session yet</p>
+          <p className="text-[12px] leading-5 text-faint">
             <span className="pointer-coarse:hidden">
               Hold <kbd className="kbd">space</kbd>, then release to start.
             </span>
@@ -159,12 +157,17 @@ export const SolveList = memo(function SolveList({
             const checked = selected.has(solve.id);
             const open = selecting ? checked : expanded === solve.id;
             const showScramble = !selecting && expanded === solve.id;
+            // With a mouse, row actions wait for the row to be pointed at, tabbed
+            // into or opened. Touch has no hover, so there they always show.
+            const quiet =
+              !showScramble &&
+              "pointer-fine:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:pointer-events-auto pointer-fine:group-focus-within:opacity-100";
 
             return (
               <li key={solve.id}>
                 <div
                   className={cn(
-                    "flex items-center gap-1 rounded-lg pr-1 transition-colors",
+                    "group flex items-center gap-1 rounded-lg pr-1 transition-colors",
                     open ? "bg-white/[0.05]" : "hover:bg-white/[0.035]",
                   )}
                 >
@@ -185,23 +188,31 @@ export const SolveList = memo(function SolveList({
                     }}
                     className="@container flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1.5 pl-1.5 pr-1 text-left transition-colors pointer-coarse:gap-2.5 pointer-coarse:py-2 pointer-coarse:pl-2 sm:gap-2.5 sm:pl-2"
                   >
-                    {selecting ? (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "grid size-4 shrink-0 place-items-center rounded-[5px] border transition-colors",
-                          checked
-                            ? "border-accent bg-accent text-ink-950"
-                            : "border-white/20 bg-white/[0.03] text-transparent",
-                        )}
-                      >
-                        <Check className="size-3" strokeWidth={3.5} />
-                      </span>
-                    ) : (
-                      <span className="w-6 shrink-0 text-right font-mono text-[10px] tabular-nums text-faint">
-                        {number}
-                      </span>
-                    )}
+                    {/* One slot for both, so the times don't shift. The keys stop React
+                        reusing the number as the box, which faded its tick out. */}
+                    <span className="flex w-6 shrink-0 justify-end">
+                      {selecting ? (
+                        <span
+                          key="box"
+                          aria-hidden="true"
+                          className={cn(
+                            "grid size-4 animate-check-in place-items-center rounded-[5px] border transition-colors",
+                            checked
+                              ? "border-accent bg-accent text-ink-950"
+                              : "border-white/30 bg-white/[0.03] text-transparent",
+                          )}
+                        >
+                          <Check className="size-3" strokeWidth={3.5} />
+                        </span>
+                      ) : (
+                        <span
+                          key="number"
+                          className="animate-fade-in font-mono text-[12px] tabular-nums text-faint"
+                        >
+                          {number}
+                        </span>
+                      )}
+                    </span>
                     {/* The digits take whatever the row has left after the
                         number and the penalty badge, however long the time. */}
                     <span
@@ -222,7 +233,7 @@ export const SolveList = memo(function SolveList({
                       </span>
                     </span>
                     {isPlus2 ? (
-                      <span className="rounded-[4px] border border-warn/25 bg-warn/10 px-1 py-px font-mono text-[9px] uppercase leading-[1.35] tracking-wide text-warn">
+                      <span className="rounded-[4px] border border-warn/25 bg-warn/10 px-1 py-px font-mono text-[11px] uppercase leading-[1.35] tracking-wide text-warn">
                         +2
                       </span>
                     ) : null}
@@ -230,7 +241,7 @@ export const SolveList = memo(function SolveList({
                       <PhaseBar
                         analysis={solve.analysis}
                         solveMs={solve.ms}
-                        className="ml-auto w-12 shrink-0"
+                        className="ml-auto w-20 min-w-0 shrink"
                       />
                     ) : null}
                   </button>
@@ -243,7 +254,7 @@ export const SolveList = memo(function SolveList({
                           aria-label={`Review solve ${number}`}
                           title="Review"
                           onClick={() => onReview(solve.id)}
-                          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-faint transition-colors hover:bg-white/[0.06] hover:text-accent pointer-coarse:size-8"
+                          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-accent transition-colors hover:bg-white/[0.06] hover:text-accent-strong pointer-coarse:size-8"
                         >
                           <ListVideo className="size-3.5" aria-hidden="true" />
                         </button>
@@ -255,10 +266,10 @@ export const SolveList = memo(function SolveList({
                         title={isPlus2 ? "Remove +2" : "Add +2 penalty"}
                         onClick={() => onPenalty(solve.id, isPlus2 ? "ok" : "plus2")}
                         className={cn(
-                          "inline-flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-md px-1 font-mono text-[9.5px] font-medium transition-colors pointer-coarse:h-8 pointer-coarse:min-w-9",
+                          "inline-flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-md px-1 font-mono text-[11px] font-medium transition-[color,background-color,opacity] pointer-coarse:h-8 pointer-coarse:min-w-9",
                           isPlus2
                             ? "bg-warn/15 text-warn"
-                            : "text-faint hover:bg-warn/12 hover:text-warn",
+                            : cn("text-faint hover:bg-warn/12 hover:text-warn", quiet),
                         )}
                       >
                         +2
@@ -270,10 +281,10 @@ export const SolveList = memo(function SolveList({
                         title={isDnf ? "Remove DNF" : "Mark as DNF"}
                         onClick={() => onPenalty(solve.id, isDnf ? "ok" : "dnf")}
                         className={cn(
-                          "inline-flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-md px-1 font-mono text-[9.5px] font-medium transition-colors pointer-coarse:h-8 pointer-coarse:min-w-9",
+                          "inline-flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-md px-1 font-mono text-[11px] font-medium transition-[color,background-color,opacity] pointer-coarse:h-8 pointer-coarse:min-w-9",
                           isDnf
                             ? "bg-bad/15 text-bad"
-                            : "text-faint hover:bg-bad/12 hover:text-bad",
+                            : cn("text-faint hover:bg-bad/12 hover:text-bad", quiet),
                         )}
                       >
                         DNF
@@ -283,7 +294,10 @@ export const SolveList = memo(function SolveList({
                         aria-label={`Delete solve ${number}`}
                         title="Delete solve"
                         onClick={() => onDelete(solve.id)}
-                        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-faint transition-colors hover:bg-bad/12 hover:text-bad pointer-coarse:size-8"
+                        className={cn(
+                          "inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-faint transition-[color,background-color,opacity] hover:bg-bad/12 hover:text-bad pointer-coarse:size-8",
+                          quiet,
+                        )}
                       >
                         <Trash2 className="size-3" aria-hidden="true" />
                       </button>
@@ -292,11 +306,11 @@ export const SolveList = memo(function SolveList({
                 </div>
 
                 {showScramble ? (
-                  <div className="mt-1 mb-2 ml-7 mr-1 overflow-hidden rounded-lg border border-white/[0.055] bg-ink-850/80 px-2.5 py-2 sm:ml-8">
-                    <p className="break-words whitespace-pre-line text-[10.5px] leading-[1.55] tracking-[0.01em] text-muted">
+                  <div className="mt-1 mb-2 ml-7 mr-1 overflow-hidden rounded-lg border border-white/[0.13] bg-ink-850/80 px-2.5 py-2 sm:ml-8">
+                    <p className="break-words whitespace-pre-line text-[12px] leading-[1.55] tracking-[0.01em] text-muted">
                       {solve.scramble || "No scramble saved for this solve."}
                     </p>
-                    <p className="mt-1.5 text-[10px] text-faint">
+                    <p className="mt-1.5 text-[12px] text-faint">
                       {formatDateTime(solve.date)} · raw {formatTime(solve.ms)}
                     </p>
                   </div>
@@ -314,13 +328,13 @@ export const SolveList = memo(function SolveList({
             aria-live="polite"
             className="panel pointer-events-auto flex animate-panel-in items-center gap-2 rounded-full border border-white/[0.1] bg-ink-850/95 py-1 pl-3 pr-1.5"
           >
-            <span className="text-[11px] text-muted">
+            <span className="text-[12px] text-muted">
               {undo.count} solve{undo.count === 1 ? "" : "s"} deleted
             </span>
             <button
               type="button"
               onClick={onUndo}
-              className="cursor-pointer rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-medium text-accent transition-colors hover:bg-white/[0.12] pointer-coarse:px-3 pointer-coarse:py-2"
+              className="cursor-pointer rounded-full bg-white/[0.07] px-2.5 py-1 text-[12px] font-medium text-accent transition-colors hover:bg-white/[0.12] pointer-coarse:px-3 pointer-coarse:py-2"
             >
               Undo
             </button>

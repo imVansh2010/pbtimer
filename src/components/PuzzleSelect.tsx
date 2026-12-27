@@ -109,13 +109,13 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
           }
         }}
         className={cn(
-          "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.035] pl-2.5 pr-2 text-[12px] text-chalk-dim transition-colors",
-          "hover:border-white/[0.15] hover:bg-white/[0.06] hover:text-chalk",
-          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-white/[0.08] disabled:hover:bg-white/[0.035]",
+          "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg pl-2.5 pr-2 text-[13px] text-chalk-dim transition-colors",
+          "hover:bg-white/[0.07] hover:text-chalk",
+          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent",
           "sm:h-8 pointer-coarse:h-9",
         )}
       >
-        <span className="font-medium">{selected.label}</span>
+        <span className="font-medium whitespace-nowrap">{selected.label}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
@@ -131,7 +131,7 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
           aria-label="Puzzle"
           aria-activedescendant={`puzzle-option-${PUZZLES[activeIndex]?.id ?? ""}`}
           onKeyDown={onListKeyDown}
-          className="panel absolute left-0 top-full z-40 mt-2 w-60 animate-panel-in rounded-xl border border-white/[0.08] bg-ink-850 p-1.5"
+          className="panel absolute left-0 top-full z-40 mt-2 w-60 animate-panel-in rounded-xl border border-white/[0.13] bg-ink-850 p-1.5"
         >
           {PUZZLES.map((item, index) => {
             const isSelected = item.id === value;
@@ -149,7 +149,7 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => choose(item.id)}
                 className={cn(
-                  "flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left text-[12.5px] transition-colors",
+                  "flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left text-[13.5px] transition-colors",
                   isSelected
                     ? "bg-white/[0.07] text-chalk"
                     : "text-muted hover:bg-white/[0.045] hover:text-chalk",

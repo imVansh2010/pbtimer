@@ -8,7 +8,8 @@ import {
   useMemo,
   useState,
 } from "react";
-import { BarChart3, HelpCircle, Settings as SettingsIcon, Video, VideoOff } from "lucide-react";
+import { BarChart3, HelpCircle, Settings as SettingsIcon } from "lucide-react";
+import { CameraSwitch } from "./features/timer/CameraSwitch";
 import { Wordmark } from "./components/Wordmark";
 import { PuzzleSelect } from "./components/PuzzleSelect";
 import { SessionMenu } from "./components/SessionMenu";
@@ -39,6 +40,7 @@ import { applyAccent } from "./lib/accents";
 import { cn } from "./lib/cn";
 import type { PuzzleId, Session, Settings } from "./lib/types";
 import { ResultBar } from "./features/timer/ResultBar";
+import { AnalysisPanel } from "./features/analysis/AnalysisPanel";
 import { useCamera } from "./vision/useCamera";
 import { useRecorder } from "./vision/useRecorder";
 
@@ -185,6 +187,14 @@ export default function App() {
       ? settled
       : null;
 
+  // The camera is only for 3×3 solves timed here, so the panel follows suit.
+  const analyzing = puzzle === "333" && !typedMode;
+  // Only while the filmed solve is still the newest one here.
+  const last = sessionSolves[0];
+  const pendingId =
+    last && last.id === clip?.solveId && !last.analysis?.splits.length ? last.id : null;
+  const enableCamera = useCallback(() => setSettings((s) => ({ ...s, camera: true })), []);
+
   useEffect(() => {
     if (focusing) clearDeletedMark();
   }, [focusing, clearDeletedMark]);
@@ -288,7 +298,7 @@ export default function App() {
     <div className="relative flex min-h-dvh flex-col bg-ink-950 lg:h-dvh lg:overflow-hidden">
       <header
         className={cn(
-          "relative z-20 h-12 shrink-0 items-center gap-3 border-b border-white/[0.055] px-3 sm:h-13 sm:px-6",
+          "relative z-20 h-12 shrink-0 items-center gap-1.5 border-b-2 border-white/[0.13] px-2 sm:h-13 sm:gap-3 sm:px-6",
           // Gone entirely during an attempt, so the stage is the whole window
           // and the digits can sit at its exact centre.
           focusing ? "hidden" : "flex",
@@ -310,19 +320,12 @@ export default function App() {
           disabled={focusing}
         />
         <div className="ml-auto flex items-center gap-0.5">
-          {puzzle === "333" && !typedMode ? (
-            <IconButton
-              label={settings.camera ? "Turn camera off" : "Turn camera on"}
-              aria-pressed={settings.camera}
-              onClick={() => updateSettings({ camera: !settings.camera })}
-              className={settings.camera ? "text-accent" : undefined}
-            >
-              {settings.camera ? (
-                <Video className="size-4" aria-hidden="true" />
-              ) : (
-                <VideoOff className="size-4" aria-hidden="true" />
-              )}
-            </IconButton>
+          {analyzing ? (
+            <CameraSwitch
+              on={settings.camera}
+              state={camera.state}
+              onToggle={() => updateSettings({ camera: !settings.camera })}
+            />
           ) : null}
           <IconButton label="Statistics" onClick={() => openDialog("stats")} disabled={running}>
             <BarChart3 className="size-4" aria-hidden="true" />
@@ -359,6 +362,7 @@ export default function App() {
           typedMode={typedMode}
           modalOpen={modalOpen}
           camera={cameraOn ? camera : null}
+          onEnableCamera={analyzing && !settings.camera ? enableCamera : null}
           result={
             resultSolve ? (
               <ResultBar
@@ -375,12 +379,23 @@ export default function App() {
 
         <aside
           className={cn(
-            "relative min-h-0 flex-col border-t border-white/[0.055] bg-ink-950/50 lg:overflow-hidden lg:border-l lg:border-t-0",
+            "relative min-h-0 flex-col border-t-2 border-white/[0.13] bg-ink-950/50 lg:overflow-y-auto lg:border-l-2 lg:border-t-0",
             // Out of the layout while focusing, so the collapsed column cannot
             // overflow and the digits centre on the whole screen.
             focusing ? "hidden" : "flex",
           )}
         >
+          {analyzing ? (
+            <AnalysisPanel
+              solves={solves}
+              cameraOn={settings.camera}
+              pendingId={pendingId}
+              onEnableCamera={enableCamera}
+              onReview={openReview}
+              disabled={running}
+            />
+          ) : null}
+
           <StatsPanel
             sessionName={activeSession?.name ?? "Session"}
             eventLabel={puzzleById(puzzle).short}

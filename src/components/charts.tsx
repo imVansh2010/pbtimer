@@ -46,7 +46,7 @@ export const TrendChart = memo(function TrendChart({ points, height = 200 }: Tre
       <div
         ref={ref}
         style={{ height }}
-        className="flex items-center justify-center rounded-xl border border-white/[0.055] bg-ink-950/40 px-3 text-center text-[11.5px] text-faint"
+        className="flex items-center justify-center rounded-xl border border-white/[0.13] bg-ink-950/40 px-3 text-center text-[12.5px] text-faint"
       >
         Do two solves to see your trend.
       </div>
@@ -204,7 +204,7 @@ export const DistributionChart = memo(function DistributionChart({
       <div
         ref={ref}
         style={{ height }}
-        className="flex items-center justify-center rounded-xl border border-white/[0.055] bg-ink-950/40 px-3 text-center text-[11.5px] text-faint"
+        className="flex items-center justify-center rounded-xl border border-white/[0.13] bg-ink-950/40 px-3 text-center text-[12.5px] text-faint"
       >
         No timed solves yet. DNFs aren't counted here.
       </div>

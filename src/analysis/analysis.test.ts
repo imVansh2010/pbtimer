@@ -4,6 +4,7 @@ import { solve } from "../lib/testSolves";
 import type { Analysis, Solve } from "../lib/types";
 import { buildReport, phaseTimes } from "./report";
 import { addPause, boundariesOf, moveBoundary, sanitizeAnalysis, splitsFromMarks } from "./splits";
+import { summarize } from "./summary";
 
 const analysis = (marks: number[], pauses: Array<[number, number]> = []): Analysis => ({
   splits: splitsFromMarks(marks),
@@ -102,5 +103,22 @@ describe("report", () => {
     expect(buildReport(at(1, analysis([], [[1000, 2500]])), [])!.slowdowns).toEqual([
       { text: "You paused 1.5s.", atMs: 1000 },
     ]);
+  });
+});
+
+describe("summary", () => {
+  it("has nothing to say before a solve is marked", () => {
+    expect(summarize([solve(10_000)])).toBeNull();
+  });
+
+  it("takes the typical time of each phase from reviewed solves", () => {
+    const older = at(1, analysis(USUAL));
+    const newer = at(2, analysis([0, 2500, 8500, 9000, 9900]));
+    const dnf = { ...at(3, analysis(USUAL)), penalty: "dnf" as const };
+    const summary = summarize([older, newer, dnf, solve(10_000)])!;
+    expect(summary.count).toBe(2);
+    expect(summary.latest).toBe(newer);
+    expect(phaseTimes(summary.typical).map((phase) => phase.ms)).toEqual([2000, 5500, 1000, 1100]);
+    expect(summary.totalMs).toBe(9600);
   });
 });

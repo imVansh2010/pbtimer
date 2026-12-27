@@ -16,7 +16,7 @@ import {
   validTimes,
   type SessionStats,
 } from "../../lib/stats";
-import { PUZZLES, puzzleById } from "../../lib/puzzles";
+import { PUZZLES } from "../../lib/puzzles";
 import { solvesOfSession } from "../../lib/sessions";
 import { DistributionChart, TrendChart } from "../charts";
 import { PhaseChart } from "../../features/review/PhaseChart";
@@ -60,18 +60,7 @@ export function StatsDialog({ open, onClose, ...content }: StatsDialogProps) {
   const [scope, setScope] = useState<Scope>("session");
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Statistics"
-      description={
-        tab === "sessions"
-          ? "Your sessions for every event."
-          : `Your ${puzzleById(content.puzzle).label} solves.`
-      }
-      size="xl"
-      titleSize="lg"
-    >
+    <Modal open={open} onClose={onClose} title="Statistics" size="xl" titleSize="lg">
       <StatsContent {...content} tab={tab} setTab={setTab} scope={scope} setScope={setScope} />
     </Modal>
   );
@@ -111,7 +100,8 @@ function StatsContent({
           tabs={TABS}
           value={tab}
           onChange={setTab}
-          tabClassName="px-2.5 text-[12.5px] sm:px-3.5 sm:py-1.5 sm:text-[14.5px]"
+          className="min-w-56"
+          tabClassName="text-[14px] sm:text-[14px]"
         />
 
         {tab === "sessions" ? (
@@ -136,7 +126,7 @@ function StatsContent({
         role="tabpanel"
         id={`stats-panel-${tab}`}
         aria-labelledby={`stats-tab-${tab}`}
-        className="sm:min-h-[560px]"
+        className="sm:min-h-[380px]"
       >
         {tab === "sessions" ? (
           <SessionBrowser
@@ -148,7 +138,7 @@ function StatsContent({
             onRenameSession={onRenameSession}
           />
         ) : scoped.length === 0 ? (
-          <p className="py-16 text-center text-[13px] text-faint sm:text-[14.5px]">
+          <p className="py-16 text-center text-[14px] text-faint sm:text-[14.5px]">
             No solves here yet.
           </p>
         ) : tab === "overview" ? (
@@ -177,7 +167,7 @@ function Overview({ solves }: { solves: Solve[] }) {
 
   return (
     <div className="space-y-5 sm:space-y-7">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <div className="grid grid-cols-2 border-b border-white/[0.13] sm:grid-cols-4">
         <Figure label="Best" value={formatStat(stats.best)} highlight />
         <Figure label="Mean" value={formatStat(stats.mean)} />
         <Figure label="Median" value={formatStat(median)} />
@@ -189,8 +179,8 @@ function Overview({ solves }: { solves: Solve[] }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 sm:gap-x-3">
         {details.map(({ label, value }) => (
           <div key={label} className="px-2.5 sm:px-4">
-            <dt className="text-[11.5px] text-faint sm:text-[13px]">{label}</dt>
-            <dd className="mt-0.5 font-mono text-[13px] tabular-nums text-chalk-dim sm:text-[15px]">
+            <dt className="text-[12.5px] text-faint sm:text-[14px]">{label}</dt>
+            <dd className="mt-0.5 font-mono text-[14px] tabular-nums text-chalk-dim sm:text-[15px]">
               {value}
             </dd>
           </div>
@@ -231,8 +221,8 @@ function ChartSection({
 }) {
   return (
     <section>
-      <h3 className="text-[13.5px] font-semibold text-chalk sm:text-[15.5px]">{title}</h3>
-      <p className="mt-0.5 mb-2 text-[12px] leading-[1.5] text-faint sm:text-[13.5px]">{caption}</p>
+      <h3 className="text-[14.5px] font-semibold text-chalk sm:text-[15.5px]">{title}</h3>
+      <p className="mt-0.5 mb-2 text-[13px] leading-[1.5] text-faint sm:text-[14.5px]">{caption}</p>
       {children}
     </section>
   );
@@ -248,10 +238,10 @@ function AveragesTable({ stats }: { stats: SessionStats }) {
   const cell = "px-2.5 py-2.5 text-right font-mono tabular-nums sm:px-4 sm:py-3";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/[0.055]">
-      <table className="w-full table-fixed border-collapse text-[13px] sm:text-[15px]">
+    <div className="border-b border-white/[0.13]">
+      <table className="w-full table-fixed border-collapse text-[14px] sm:text-[15px]">
         <thead>
-          <tr className="bg-ink-850/80 text-[11.5px] text-faint sm:text-[13px]">
+          <tr className="border-b border-white/[0.13] text-[12.5px] text-faint sm:text-[14px]">
             {["Average", "Current", "Best", "Worst"].map((heading, index) => (
               <th
                 key={heading}
@@ -266,7 +256,7 @@ function AveragesTable({ stats }: { stats: SessionStats }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.05]">
+        <tbody className="divide-y divide-white/[0.13]">
           {rows.map((row) => (
             <tr key={row.label}>
               <th scope="row" className="px-2.5 text-left font-medium text-muted sm:px-4">
@@ -317,7 +307,7 @@ function SessionBrowser({
 
   if (sessions.length === 0) {
     return (
-      <p className="rounded-xl border border-white/[0.055] bg-ink-950/30 px-3 py-6 text-center text-[12px] leading-5 text-faint">
+      <p className="rounded-xl border border-white/[0.13] bg-ink-950/30 px-3 py-6 text-center text-[13px] leading-5 text-faint">
         No sessions yet. You'll get one when you do your first solve.
       </p>
     );
@@ -332,7 +322,7 @@ function SessionBrowser({
   );
 
   return (
-    <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.055]">
+    <ul className="divide-y divide-white/[0.13] overflow-hidden rounded-xl border border-white/[0.13]">
       {rows.map(({ session, item }) => (
         <SessionRow
           key={session.id}
@@ -380,8 +370,8 @@ function SessionRow({
   return (
     <li
       className={cn(
-        "flex items-center gap-2 px-2.5 py-2 sm:px-4 sm:py-3",
-        active && "bg-accent-soft/40",
+        "flex items-center gap-2 border-l-2 px-3 py-3 sm:px-4",
+        active ? "border-l-accent bg-white/[0.05]" : "border-l-transparent",
       )}
     >
       {editing ? (
@@ -406,16 +396,16 @@ function SessionRow({
                 setEditing(false);
               }
             }}
-            className="h-7 min-w-0 flex-1 rounded-md border border-accent-line/70 bg-ink-950/70 px-2 text-[12.5px] text-chalk outline-none focus:border-accent-line"
+            className="h-7 min-w-0 flex-1 rounded-md border border-white/[0.2] bg-ink-950 px-2 text-[13.5px] text-chalk outline-none focus:border-accent-line"
           />
-          <Button type="submit" size="sm" variant="default" className="h-7 px-2 text-[11px]">
+          <Button type="submit" size="sm" variant="default" className="h-7! px-2 text-[12px]!">
             Save
           </Button>
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 px-2 text-[11px]"
+            className="h-7! px-2 text-[12px]!"
             onClick={() => {
               setDraft(session.name);
               setEditing(false);
@@ -431,20 +421,13 @@ function SessionRow({
             onClick={() => onOpen(session)}
             className="min-w-0 flex-1 cursor-pointer text-left"
           >
-            <span className="flex items-baseline gap-1.5">
-              <span className="truncate text-[13px] font-medium text-chalk sm:text-[15px]">
-                {session.name}
-              </span>
-              <span className="shrink-0 font-mono text-[10px] text-faint">{puzzleLabel}</span>
-              {active ? (
-                <span className="shrink-0 rounded-[4px] border border-accent-line/60 bg-accent-soft px-1 py-px text-[8.5px] uppercase tracking-wide text-accent">
-                  open
-                </span>
-              ) : null}
+            <span className="block truncate text-[15px] font-medium text-chalk">
+              {session.name}
+              {active ? <span className="sr-only"> (open)</span> : null}
             </span>
-            <span className="mt-0.5 block text-[11px] text-faint sm:text-[13px]">
-              {formatDate(session.createdAt)} · {solves.length} solve
-              {solves.length === 1 ? "" : "s"}
+            <span className="mt-0.5 block truncate text-[13px] text-faint">
+              {puzzleLabel} · {solves.length} solve{solves.length === 1 ? "" : "s"} ·{" "}
+              {formatDate(session.createdAt)}
               {session.source === "import" ? " · imported" : ""}
             </span>
           </button>
@@ -455,7 +438,7 @@ function SessionRow({
                 { label: "Mean", value: mean },
               ].map(({ label, value }) => (
                 <div key={label} className="min-w-16">
-                  <dt className="text-[12px] text-faint">{label}</dt>
+                  <dt className="text-[13px] text-faint">{label}</dt>
                   <dd className="font-mono text-[14px] tabular-nums text-chalk-dim">
                     {formatStat(value)}
                   </dd>
@@ -500,8 +483,8 @@ function Figure({
   highlight?: boolean;
 }) {
   return (
-    <div className="@container rounded-xl border border-white/[0.055] bg-ink-950/40 px-2.5 py-2.5 sm:px-4 sm:py-4">
-      <div className="text-[11.5px] text-faint sm:text-[13px]">{label}</div>
+    <div className="@container px-2.5 pb-3 sm:px-4 sm:pb-4">
+      <div className="text-[12.5px] text-faint sm:text-[14px]">{label}</div>
       <div
         className={cn(
           "mt-1 font-mono text-[20px] leading-tight tabular-nums whitespace-nowrap sm:text-[28px]",

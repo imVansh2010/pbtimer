@@ -21,7 +21,7 @@ export function PhaseChart({ solves }: { solves: Solve[] }) {
     <section>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="eyebrow">Average time per phase</h3>
-        <p className="flex items-center gap-3 text-[11.5px] text-faint">
+        <p className="flex items-center gap-3 text-[12.5px] text-faint">
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm bg-accent" /> Turning
           </span>
@@ -35,13 +35,13 @@ export function PhaseChart({ solves }: { solves: Solve[] }) {
       </div>
       <ul className="space-y-1.5">
         {totals.map((total) => (
-          <li key={total.phase} className="grid grid-cols-[2.75rem_1fr_7.5rem] items-center gap-2">
-            <span className="text-[12px] text-chalk-dim">{PHASE_LABELS[total.phase]}</span>
+          <li key={total.phase} className="grid grid-cols-[3rem_1fr_9.5rem] items-center gap-2">
+            <span className="text-[13px] text-chalk-dim">{PHASE_LABELS[total.phase]}</span>
             <span className="flex h-3 gap-0.5">
               <span className="rounded-r bg-accent" style={{ width: width(total.turningMs) }} />
               <span className="hatched rounded-r" style={{ width: width(total.pauseMs) }} />
             </span>
-            <span className="text-right font-mono text-[11.5px] tabular-nums text-faint">
+            <span className="text-right font-mono text-[12.5px] tabular-nums text-faint">
               <span className="text-chalk">{seconds(total.turningMs + total.pauseMs)}</span>
               {total.pauseMs >= 50 ? `, ${seconds(total.pauseMs)} paused` : ""}
             </span>

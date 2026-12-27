@@ -80,7 +80,7 @@ export function ExportDialog({
         </>
       }
     >
-      <pre className="max-h-[46dvh] sm:max-h-[56dvh] overflow-auto rounded-xl border border-white/[0.055] bg-ink-950/60 p-3 font-mono text-[10.5px] leading-5 sm:text-[12.5px] text-muted">
+      <pre className="max-h-[46dvh] sm:max-h-[56dvh] overflow-auto rounded-xl border border-white/[0.13] bg-ink-950/60 p-3 font-mono text-[12px] leading-5 sm:text-[13.5px] text-muted">
         {text}
       </pre>
     </Modal>

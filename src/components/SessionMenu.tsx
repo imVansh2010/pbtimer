@@ -114,9 +114,9 @@ export function SessionMenu({
           }
         }}
         className={cn(
-          "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.035] pl-2 pr-1.5 text-[12px] text-chalk-dim transition-colors",
-          "hover:border-white/[0.15] hover:bg-white/[0.06] hover:text-chalk",
-          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-white/[0.08] disabled:hover:bg-white/[0.035]",
+          "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg pl-2 pr-1.5 text-[13px] text-chalk-dim transition-colors",
+          "hover:bg-white/[0.07] hover:text-chalk",
+          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent",
           "sm:h-8 pointer-coarse:h-9",
         )}
       >
@@ -138,13 +138,13 @@ export function SessionMenu({
           role="dialog"
           aria-label="Sessions"
           onKeyDown={onPanelKeyDown}
-          className="panel absolute left-0 top-full z-40 mt-2 w-72 animate-panel-in rounded-xl border border-white/[0.08] bg-ink-850 p-1.5"
+          className="panel absolute left-0 top-full z-40 mt-2 w-72 animate-panel-in rounded-xl border border-white/[0.13] bg-ink-850 p-1.5"
         >
           <div className="flex items-center justify-between px-2 pb-1 pt-1.5">
-            <span className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-faint">
+            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-faint">
               Sessions · {puzzleById(puzzle).short}
             </span>
-            <span className="font-mono text-[9.5px] text-faint">{list.length}</span>
+            <span className="font-mono text-[11px] text-faint">{list.length}</span>
           </div>
 
           <button
@@ -153,14 +153,14 @@ export function SessionMenu({
               onNew();
               close(false);
             }}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-lg border border-accent-line/50 bg-accent-soft px-2 py-1.5 text-left text-[12.5px] font-medium text-accent transition-colors hover:border-accent-line hover:bg-accent-line/40 pointer-coarse:py-2.5"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px] font-medium text-chalk transition-colors hover:bg-white/[0.07] pointer-coarse:py-2.5"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             New session
           </button>
 
           {list.length === 0 ? (
-            <p className="px-2 py-2 text-[11.5px] leading-4 text-faint">
+            <p className="px-2 py-2 text-[12.5px] leading-4 text-faint">
               Your first solve will start a session.
             </p>
           ) : (
@@ -203,7 +203,7 @@ export function SessionMenu({
                               setEditingId(null);
                             }
                           }}
-                          className="h-6 min-w-0 flex-1 rounded-md border border-accent-line/70 bg-ink-950/70 px-1.5 text-[12px] text-chalk outline-none focus:border-accent-line"
+                          className="h-6 min-w-0 flex-1 rounded-md border border-white/[0.2] bg-ink-950 px-1.5 text-[13px] text-chalk outline-none focus:border-accent-line"
                         />
                         <button
                           type="submit"
@@ -229,8 +229,8 @@ export function SessionMenu({
                           )}
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[12.5px]">{session.name}</span>
-                            <span className="mt-0.5 block text-[10px] text-faint">
+                            <span className="block truncate text-[13.5px]">{session.name}</span>
+                            <span className="mt-0.5 block text-[12px] text-faint">
                               {formatDate(session.createdAt)} · {count} solve
                               {count === 1 ? "" : "s"}
                               {session.source === "import" ? " · imported" : ""}
@@ -269,7 +269,7 @@ export function SessionMenu({
             </ul>
           )}
 
-          <p className="mt-1 border-t border-white/[0.055] px-2 pb-1 pt-2 text-[10.5px] leading-4 text-faint">
+          <p className="mt-1 border-t border-white/[0.13] px-2 pb-1 pt-2 text-[12px] leading-4 text-faint">
             Each event has its own sessions.
           </p>
         </div>

@@ -17,15 +17,15 @@ interface ModalProps {
 
 const titleSizes = {
   md: "text-[16px] sm:text-[18px]",
-  lg: "text-[19px] sm:text-[22px]",
+  lg: "text-[16px] sm:text-[18px]",
 };
 
 const widths = {
-  sm: "sm:max-w-md",
-  md: "sm:max-w-2xl",
-  lg: "sm:max-w-4xl",
-  xl: "sm:max-w-5xl",
-  full: "h-[88svh] max-w-[1180px] sm:h-[92dvh]",
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-lg",
+  lg: "sm:max-w-xl",
+  xl: "sm:max-w-3xl",
+  full: "max-w-[1100px]",
 };
 
 const FOCUSABLE =
@@ -188,7 +188,7 @@ export function Modal({
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          "absolute inset-0 bg-black/70 backdrop-blur-sm",
+          "absolute inset-0 bg-black/80",
           exiting ? "animate-fade-out" : "animate-fade-in",
         )}
       />
@@ -199,7 +199,7 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "panel relative flex w-full flex-col overflow-hidden rounded-2xl border outline-none border-white/[0.08] bg-ink-900",
+          "panel relative flex w-full flex-col overflow-hidden rounded-2xl border outline-none border-white/[0.13] bg-ink-900",
           // Slightly shorter than a desktop dialog on a phone: the viewport is
           // shorter, and a sheet that nearly fills it leaves no sense of the
           // page behind it.
@@ -208,7 +208,7 @@ export function Modal({
           widths[size],
         )}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.055] px-4 py-3.5 sm:px-7 sm:py-5">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b-2 border-white/[0.13] px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -217,9 +217,7 @@ export function Modal({
               {title}
             </h2>
             {description ? (
-              <p className="mt-2 text-[12px] leading-4 text-faint sm:text-[14px] sm:leading-5">
-                {description}
-              </p>
+              <p className="mt-1 text-[13px] leading-4 text-faint sm:text-[14px]">{description}</p>
             ) : null}
           </div>
           <button
@@ -235,7 +233,7 @@ export function Modal({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-6">{children}</div>
 
         {footer ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/[0.055] px-4 py-3 sm:px-7 sm:py-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/[0.13] px-4 py-3 sm:px-7 sm:py-4">
             {footer}
           </div>
         ) : null}

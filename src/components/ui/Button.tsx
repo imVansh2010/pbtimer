@@ -11,25 +11,22 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-medium select-none " +
-  "cursor-pointer transition-[background-color,color,box-shadow,transform,opacity] duration-150 ease-out " +
-  "active:translate-y-px active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40 " +
-  "disabled:shadow-none";
+  "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium select-none " +
+  "cursor-pointer transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40";
 
 const variants: Record<Variant, string> = {
-  primary: "tactile bg-accent text-ink-950 hover:bg-accent-strong active:bg-accent",
-  default:
-    "tactile border border-accent-line/70 bg-accent-soft text-chalk hover:border-accent-line hover:bg-accent-line/45",
-  outline:
-    "border border-white/[0.09] bg-transparent text-chalk-dim hover:border-white/[0.14] hover:bg-white/[0.04] hover:text-chalk",
-  ghost: "text-muted hover:bg-white/[0.05] hover:text-chalk",
-  danger: "tactile border border-bad/25 bg-bad/10 text-bad hover:border-bad/40 hover:bg-bad/15",
+  primary:
+    "bg-[color-mix(in_oklab,var(--color-accent)_55%,black)] text-white hover:brightness-115 active:brightness-95",
+  default: "bg-white/[0.09] text-chalk hover:bg-white/[0.14]",
+  outline: "border border-white/[0.12] text-chalk-dim hover:bg-white/[0.05] hover:text-chalk",
+  ghost: "text-muted hover:bg-white/[0.06] hover:text-chalk",
+  danger: "text-bad hover:bg-bad/10",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-2.5 text-[12px] pointer-coarse:h-10",
-  md: "h-9 px-3.5 text-[13px] pointer-coarse:h-11",
-  icon: "size-9 rounded-xl pointer-coarse:size-11",
+  sm: "h-9 px-3 text-[13.5px] pointer-coarse:h-10",
+  md: "h-10 px-4 text-[14px] pointer-coarse:h-11",
+  icon: "size-9 pointer-coarse:size-11",
   "icon-xs": "size-7 rounded-md pointer-coarse:size-10",
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Check, Download, FileJson, RotateCcw, Upload } from "lucide-react";
+import { Check } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { Tabs } from "../ui/Tabs";
 import { Toggle } from "../ui/Toggle";
@@ -96,39 +96,30 @@ export function SettingsDialog({
   const accent = accentById(settings.accent);
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Settings"
-      description="Change how the timer works and manage your solves."
-      size="md"
-      titleSize="lg"
-    >
+    <Modal open={open} onClose={onClose} title="Settings" size="md" titleSize="lg">
       <Tabs
         id="settings"
         label="Settings sections"
         tabs={TABS}
         value={tab}
         onChange={setTab}
-        className="mb-4 rounded-xl border border-white/[0.06] bg-ink-950/60 p-1"
-        tabClassName="flex-1 px-2 text-[13px] sm:py-1.5 sm:text-[14.5px]"
+        className="mb-4"
+        tabClassName="text-[14px] sm:text-[14px]"
       />
 
       <div
         role="tabpanel"
         id={`settings-panel-${tab}`}
         aria-labelledby={`settings-tab-${tab}`}
-        className="min-h-[242px] sm:min-h-[400px]"
+        className="min-h-[242px] sm:min-h-[320px]"
       >
         {tab === "appearance" ? (
           <section>
             <div className="mb-2 flex items-baseline justify-between gap-3">
-              <h3 className="text-[11px] font-medium uppercase tracking-[0.15em] text-faint">
-                Accent colour
-              </h3>
-              <span className="text-[12px] text-faint">{accent.label}</span>
+              <h3 className="eyebrow">Accent colour</h3>
+              <span className="text-[13px] text-faint">{accent.label}</span>
             </div>
-            <p className="mb-6 text-[13px] leading-[1.5] text-faint sm:text-[14.5px]">
+            <p className="mb-6 text-[14px] leading-[1.5] text-faint sm:text-[14.5px]">
               Used for buttons, highlights and charts.
             </p>
             <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-4">
@@ -166,7 +157,7 @@ export function SettingsDialog({
         ) : null}
 
         {tab === "timer" ? (
-          <section className="divide-y divide-white/[0.05]">
+          <section className="divide-y divide-white/[0.13]">
             {typeInAvailable ? (
               <Toggle
                 label="Type your time in"
@@ -198,7 +189,7 @@ export function SettingsDialog({
                 <div className="text-[14px] font-medium text-chalk sm:text-[15.5px]">
                   Hold to arm
                 </div>
-                <p className="mt-1 text-[12.5px] leading-[1.5] text-faint sm:text-[14px]">
+                <p className="mt-1 text-[13.5px] leading-[1.5] text-faint sm:text-[14px]">
                   How long you hold before the timer turns green.
                 </p>
               </div>
@@ -216,19 +207,15 @@ export function SettingsDialog({
           <section>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="default" size="md" onClick={onExport}>
-                <Download className="size-3.5" aria-hidden="true" />
                 Export log
               </Button>
               <Button variant="outline" size="md" onClick={onBackup}>
-                <FileJson className="size-3.5" aria-hidden="true" />
                 Back up
               </Button>
               <Button variant="outline" size="md" onClick={() => fileRef.current?.click()}>
-                <Upload className="size-3.5" aria-hidden="true" />
                 Import
               </Button>
               <Button variant="danger" size="md" onClick={onReset}>
-                <RotateCcw className="size-3.5" aria-hidden="true" />
                 Reset
               </Button>
             </div>
@@ -245,7 +232,7 @@ export function SettingsDialog({
               <p
                 role="status"
                 className={cn(
-                  "mt-2.5 rounded-lg border px-2.5 py-2 text-[11.5px] leading-4",
+                  "mt-2.5 rounded-lg border px-2.5 py-2 text-[12.5px] leading-4",
                   importResult.tone === "good"
                     ? "border-good/25 bg-good/10 text-good"
                     : "border-bad/25 bg-bad/10 text-bad",
@@ -255,13 +242,13 @@ export function SettingsDialog({
               </p>
             ) : null}
 
-            <p className="mt-4 text-[13px] leading-[1.6] sm:text-[14.5px] text-faint">
+            <p className="mt-4 text-[14px] leading-[1.6] sm:text-[14.5px] text-faint">
               <strong className="font-medium text-chalk-dim">Export log</strong> makes a text file
               you can read. <strong className="font-medium text-chalk-dim">Back up</strong> saves
               everything as a .json file. You can import either one, and the solves go into new
               sessions.
             </p>
-            <p className="mt-2.5 text-[13px] leading-[1.6] sm:text-[14.5px] text-faint">
+            <p className="mt-2.5 text-[14px] leading-[1.6] sm:text-[14.5px] text-faint">
               Your solves are only saved in this browser. If you clear its site data they're gone,
               so back up now and then.
             </p>

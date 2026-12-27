@@ -78,7 +78,7 @@ export function TypeInTimer({ inputRef, onSubmit, disabled = false }: TypeInTime
         id="typed-time-error"
         role="alert"
         className={cn(
-          "mt-1.5 h-4 text-center text-[10px] font-medium uppercase tracking-[0.22em]",
+          "mt-1.5 h-4 text-center text-[12px] font-medium uppercase tracking-[0.22em]",
           error ? "text-bad" : "text-transparent",
         )}
       >

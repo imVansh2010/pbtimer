@@ -1,0 +1,116 @@
+{
+  "video": "session1.mp4",
+  "uncertainty": {
+    "timerStart": 0.1,
+    "f2lDone": 0.4,
+    "ollDone": 0.15,
+    "lastTurn": 0.2,
+    "timerStop": 0.2
+  },
+  "solves": [
+    {
+      "id": 1,
+      "set": "tune",
+      "timerStart": 26.55,
+      "crossDone": 27.84,
+      "f2lDone": 35.14,
+      "ollDone": 36.45,
+      "lastTurn": 39.85,
+      "timerStop": 40.05,
+      "scramble": "R' F' U2 D' F R2 D B2 R2 F2 R2 F U2 B' U2 L2 B U2 R2 L'",
+      "checkedByOwner": true,
+      "timerMs": 13527
+    },
+    {
+      "id": 2,
+      "set": "tune",
+      "timerStart": 52.95,
+      "crossDone": 54.64,
+      "f2lDone": 58.55,
+      "ollDone": 61.05,
+      "lastTurn": 63.95,
+      "timerStop": 64.15,
+      "scramble": "R2 U B2 R' U2 L' F' B2 L U' R2 B2 U D L2 D F2 B2 U L2 B2",
+      "checkedByOwner": true,
+      "timerMs": 11546
+    },
+    {
+      "id": 3,
+      "set": "test",
+      "timerStart": 81.9,
+      "crossDone": 86.05,
+      "f2lDone": 91.8,
+      "ollDone": 94.75,
+      "lastTurn": 97.1,
+      "timerStop": 97.3,
+      "scramble": "F2 R2 U2 B' L2 F' U2 B' U2 L2 D2 R2 U' L' U2 L' R U2 B' L' F",
+      "checkedByOwner": true,
+      "timerMs": 16031
+    },
+    {
+      "id": 4,
+      "set": "tune",
+      "timerStart": 113.0,
+      "crossDone": 116.04,
+      "f2lDone": 123.5,
+      "ollDone": 127.0,
+      "lastTurn": 129.05,
+      "timerStop": 129.25,
+      "scramble": "U' F L2 B2 L2 F' L2 D2 U2 B L2 D2 L U2 B R' U F R' U2",
+      "checkedByOwner": true,
+      "timerMs": 16415
+    },
+    {
+      "id": 5,
+      "set": "tune",
+      "timerStart": 152.4,
+      "crossDone": 155.47,
+      "f2lDone": 159.2,
+      "ollDone": 162.55,
+      "lastTurn": 164.55,
+      "timerStop": 164.75,
+      "scramble": "R' B2 U2 R2 D2 F2 L' B2 L' F2 R D2 U' F L2 D F U' L F U2",
+      "checkedByOwner": true,
+      "timerMs": 12435
+    },
+    {
+      "id": 6,
+      "set": "test",
+      "timerStart": 179.32,
+      "crossDone": 182.24,
+      "f2lDone": 187.0,
+      "ollDone": 188.65,
+      "lastTurn": 191.75,
+      "timerStop": 192.0,
+      "scramble": "U2 L' F2 D R D' L2 B U' B2 R2 B2 R2 U' R2 D2 R2 D' B2 U F",
+      "checkedByOwner": true,
+      "timerMs": 12681
+    },
+    {
+      "id": 7,
+      "set": "tune",
+      "timerStart": 206.75,
+      "crossDone": 209.42,
+      "f2lDone": 212.4,
+      "ollDone": 214.75,
+      "lastTurn": 216.0,
+      "timerStop": 216.2,
+      "scramble": "B' U' L' U2 R' B' R2 L' F' U2 F2 R2 D2 B2 R2 U' R2 D F2 U' R2",
+      "checkedByOwner": true,
+      "timerMs": 9551
+    },
+    {
+      "id": 8,
+      "set": "test",
+      "timerStart": 228.6,
+      "crossDone": 230.72,
+      "f2lDone": 235.2,
+      "ollDone": 238.25,
+      "lastTurn": 240.2,
+      "timerStop": 240.4,
+      "scramble": null,
+      "checkedByOwner": true,
+      "timerMs": null
+    }
+  ]
+}
