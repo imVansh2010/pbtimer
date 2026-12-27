@@ -68,7 +68,10 @@ export function SettingsDialog({
     try {
       const parsed = parseImportFile(await file.text());
       if (parsed.groups.length === 0) {
-        setImportResult({ tone: "bad", text: "No solves found in that file." });
+        const text = parsed.rejected
+          ? "Nothing to import. That file has no valid 2×2, 3×3 or 4×4 solves."
+          : "No solves found in that file.";
+        setImportResult({ tone: "bad", text });
         return;
       }
       const { sessions, added, duplicates } = onImport(parsed.groups);

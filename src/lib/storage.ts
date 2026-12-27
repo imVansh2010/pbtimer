@@ -4,14 +4,6 @@ export const STORAGE_KEYS = {
   puzzle: "pbtimer.puzzle.v1",
   panel: "pbtimer.panel.v1",
   cubeNet: "pbtimer.cubeNet.v1",
-  /** Marker for when settings or the puzzle last changed, compared with the cloud. */
-  preferencesAt: "pbtimer.preferencesAt.v1",
-  /** Deletions that have not reached the cloud yet. */
-  deletions: "pbtimer.deletions.v1",
-  /** Which account this browser last synced, and when. */
-  sync: "pbtimer.sync.v1",
-  /** Solves set aside when a different account signs in on this browser. */
-  previousSolves: "pbtimer.solves.previous.v1",
   /** Every session, for every event. */
   sessions: "pbtimer.sessions.v1",
   /** Which session is open, per event id. */

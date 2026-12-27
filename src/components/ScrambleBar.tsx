@@ -33,13 +33,9 @@ export const ScrambleBar = memo(function ScrambleBar({
     if (ok) setCopied(true);
   }
 
-  // 4×4 and up, Megaminx and Square-1 produce scrambles several times the
-  // length of a 3×3's, which used to wrap into a tall stack and shove the timer
-  // down the page. Those step down in type size so they spread out instead of
-  // growing taller. Keyed off character count rather than the puzzle id so
-  // imported or unusual scrambles adapt the same way.
-  const length = scramble.length;
-  const density: "base" | "long" | "dense" = length > 170 ? "dense" : length > 90 ? "long" : "base";
+  // A 4×4 scramble is about twice as long as a 3×3's, so it steps down in type
+  // size instead of wrapping into a tall stack that shoves the timer down.
+  const long = scramble.length > 90;
 
   // The box takes the width of the timer column, up to 64rem. A 3×3 scramble is
   // about 737px of type at this size, so the old 3xl (768px box, 726px of room)
@@ -47,11 +43,9 @@ export const ScrambleBar = memo(function ScrambleBar({
   // it. The cap only exists to stop the box sprawling on a wide monitor.
   const width = "max-w-[64rem]";
 
-  const type = {
-    base: "text-[21px] leading-[1.5] sm:text-[26.5px] sm:leading-[1.55]",
-    long: "text-[18.5px] leading-[1.45] sm:text-[23px] sm:leading-[1.5]",
-    dense: "text-[16.5px] leading-[1.4] sm:text-[20px] sm:leading-[1.45]",
-  }[density];
+  const type = long
+    ? "text-[18.5px] leading-[1.45] sm:text-[23px] sm:leading-[1.5]"
+    : "text-[21px] leading-[1.5] sm:text-[26.5px] sm:leading-[1.55]";
 
   return (
     <section className={cn("px-3 pt-3 sm:px-6 sm:pt-5", className)}>
@@ -89,8 +83,8 @@ export const ScrambleBar = memo(function ScrambleBar({
           ) : (
             <p
               className={cn(
-                "whitespace-pre-line text-center tracking-[0.02em] text-chalk",
-                density === "base" ? "text-balance" : "text-pretty",
+                "text-center tracking-[0.02em] text-chalk",
+                long ? "text-pretty" : "text-balance",
                 type,
               )}
             >

@@ -9,3 +9,11 @@ supabase/.temp
 
 .vercel
 .env*
+
+# Working notes and agent instructions, kept local
+CLAUDE.md
+docs/PLAN.md
+docs/PROGRESS.md
+docs/ARCHITECTURE.md
+docs/VISION.md
+docs/DESIGN.md

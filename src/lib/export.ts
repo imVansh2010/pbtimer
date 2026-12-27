@@ -1,7 +1,7 @@
 import { computeStats } from "./stats";
 import { formatDate, formatPreciseTime, formatStat, formatTotalTime } from "./format";
 import { puzzleById } from "./puzzles";
-import { NO_SCRAMBLE } from "./sync";
+import { NO_SCRAMBLE } from "./solve";
 import type { Session, Solve } from "./types";
 
 /** Always ends in a space, so a value wider than its column stays readable. */
@@ -110,7 +110,7 @@ export function buildExportText(sessions: Session[], solves: Solve[]): string {
       const time = pad(formatPreciseTime(solve.ms), 10);
       const penalty = solve.penalty === "plus2" ? "+2" : solve.penalty === "dnf" ? "DNF" : "OK";
       const moment = pad(new Date(solve.date).toISOString(), 28);
-      const scramble = solve.scramble.replace(/\n/g, " / ") || NO_SCRAMBLE;
+      const scramble = solve.scramble || NO_SCRAMBLE;
       lines.push(`${number}  ${time}${pad(penalty, 6)}${moment}${scramble}`);
     });
 

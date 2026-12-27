@@ -1,4 +1,4 @@
-/** A solve cannot be longer than a day, the same bound as the database check. */
+/** A solve cannot be longer than a day. */
 export const MAX_SOLVE_MS = 86_400_000;
 
 /** Format milliseconds as a WCA-style time: 9.87, 12.34, 1:02.55, DNF. */

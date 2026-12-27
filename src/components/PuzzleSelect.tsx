@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/cn";
-import { PUZZLE_GROUPS, puzzleById } from "../lib/puzzles";
+import { PUZZLES, puzzleById } from "../lib/puzzles";
 import type { PuzzleId } from "../lib/types";
 
 interface PuzzleSelectProps {
@@ -9,10 +9,6 @@ interface PuzzleSelectProps {
   onChange: (puzzle: PuzzleId) => void;
   disabled?: boolean;
 }
-
-const flat = PUZZLE_GROUPS.flatMap((group) =>
-  group.items.map((item) => ({ ...item, group: group.label })),
-);
 
 export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelectProps) {
   const [open, setOpen] = useState(false);
@@ -26,7 +22,7 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
 
   useEffect(() => {
     if (!open) return;
-    const index = flat.findIndex((item) => item.id === value);
+    const index = PUZZLES.findIndex((item) => item.id === value);
     setActiveIndex(index >= 0 ? index : 0);
   }, [open, value]);
 
@@ -70,7 +66,7 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, flat.length - 1));
+      setActiveIndex((index) => Math.min(index + 1, PUZZLES.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
@@ -79,7 +75,7 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
       setActiveIndex(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      setActiveIndex(flat.length - 1);
+      setActiveIndex(PUZZLES.length - 1);
     } else if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
@@ -133,48 +129,38 @@ export function PuzzleSelect({ value, onChange, disabled = false }: PuzzleSelect
         <div
           role="listbox"
           aria-label="Puzzle"
-          aria-activedescendant={`puzzle-option-${flat[activeIndex]?.id ?? ""}`}
+          aria-activedescendant={`puzzle-option-${PUZZLES[activeIndex]?.id ?? ""}`}
           onKeyDown={onListKeyDown}
           className="panel absolute left-0 top-full z-40 mt-2 w-60 animate-panel-in rounded-xl border border-white/[0.08] bg-ink-850 p-1.5"
         >
-          {PUZZLE_GROUPS.map((group) => (
-            <div key={group.label} role="group" aria-label={group.label}>
-              <div className="px-2 pb-1 pt-2 text-[9.5px] font-medium uppercase tracking-[0.16em] text-faint">
-                {group.label}
-              </div>
-              {group.items.map((item) => {
-                const index = flat.findIndex((entry) => entry.id === item.id);
-                const isSelected = item.id === value;
-                return (
-                  <button
-                    key={item.id}
-                    id={`puzzle-option-${item.id}`}
-                    ref={(element) => {
-                      optionRefs.current[index] = element;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    tabIndex={index === activeIndex ? 0 : -1}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => choose(item.id)}
-                    className={cn(
-                      "flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left text-[12.5px] transition-colors",
-                      isSelected
-                        ? "bg-white/[0.07] text-chalk"
-                        : "text-muted hover:bg-white/[0.045] hover:text-chalk",
-                      index === activeIndex && !isSelected && "bg-white/[0.04]",
-                    )}
-                  >
-                    <span>{item.label}</span>
-                    {isSelected ? (
-                      <Check className="size-3.5 text-accent" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          {PUZZLES.map((item, index) => {
+            const isSelected = item.id === value;
+            return (
+              <button
+                key={item.id}
+                id={`puzzle-option-${item.id}`}
+                ref={(element) => {
+                  optionRefs.current[index] = element;
+                }}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                tabIndex={index === activeIndex ? 0 : -1}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => choose(item.id)}
+                className={cn(
+                  "flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left text-[12.5px] transition-colors",
+                  isSelected
+                    ? "bg-white/[0.07] text-chalk"
+                    : "text-muted hover:bg-white/[0.045] hover:text-chalk",
+                  index === activeIndex && !isSelected && "bg-white/[0.04]",
+                )}
+              >
+                <span>{item.label}</span>
+                {isSelected ? <Check className="size-3.5 text-accent" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </div>

@@ -3,10 +3,8 @@ export function cn(...parts: Array<string | false | null | undefined>): string {
 }
 
 /**
- * A v4 UUID. Solve ids have to stay valid for the `uuid` primary key in
- * Postgres, so this never falls back to an ad-hoc string: `crypto.randomUUID`
- * is missing on insecure origins and older browsers, but `getRandomValues` is
- * available there.
+ * A v4 UUID. `crypto.randomUUID` is missing on insecure origins and older
+ * browsers, but `getRandomValues` is available there.
  */
 export function uid(): string {
   const api = globalThis.crypto;

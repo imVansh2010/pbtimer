@@ -1,6 +1,6 @@
 import { isPuzzleId } from "./puzzles";
 import { cleanSessionName, sanitizeSession, type ImportGroup } from "./sessions";
-import { sanitizeSolve } from "./sync";
+import { sanitizeSolve } from "./solve";
 import type { Penalty, PuzzleId } from "./types";
 
 export interface ParsedImport {
@@ -25,7 +25,7 @@ function parseLogTime(value: string): number | null {
 /**
  * A stable id for a log row, which carries no id of its own. Two imports of the
  * same log produce the same ids, and the merge then recognises the repeats.
- * Four salted 32-bit hashes give a UUID-shaped value the database will accept.
+ * Four salted 32-bit hashes give a UUID-shaped value that passes as a solve id.
  */
 function stableId(seed: string): string {
   const hash = (text: string, salt: number): number => {
@@ -116,14 +116,16 @@ function parseJsonBackup(text: string): ParsedImport {
 const SESSION_LINE = /^session:\s*([a-z0-9]+)\s*\|(.*)\|(\S+)\s*$/i;
 const ROW_LINE = /^\s*\d+\s+(\S+)\s+(OK|\+2|DNF)\s+(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\s+(\S.*)$/;
 
-function parseLog(text: string): ParsedImport {
+function parseLog(text: string): ParsedImport & { sawHeader: boolean } {
   const groups: ImportGroup[] = [];
   let rejected = 0;
+  let sawHeader = false;
   let current: ImportGroup | null = null;
 
   for (const line of text.split(/\r?\n/)) {
     const sessionMatch = SESSION_LINE.exec(line.trim());
     if (sessionMatch) {
+      sawHeader = true;
       const puzzle = sessionMatch[1]!.toLowerCase();
       const started = Date.parse(sessionMatch[3]!);
       if (!isPuzzleId(puzzle) || !Number.isFinite(started)) {
@@ -158,7 +160,7 @@ function parseLog(text: string): ParsedImport {
     const token = rowMatch[2]!;
     const penalty: Penalty = token === "+2" ? "plus2" : token === "DNF" ? "dnf" : "ok";
     // A +2 line prints the raw time, so the stored milliseconds need no undo.
-    const scramble = rowMatch[4]!.replace(/ \/ /g, " ").trim();
+    const scramble = rowMatch[4]!.trim();
     const id = stableId(`${current.puzzle}|${date}|${ms}|${penalty}|${scramble}`);
     const solve = sanitizeSolve({
       id,
@@ -179,7 +181,7 @@ function parseLog(text: string): ParsedImport {
   for (const group of filled) {
     group.solves.sort((a, b) => a.date - b.date);
   }
-  return { groups: filled, rejected };
+  return { groups: filled, rejected, sawHeader };
 }
 
 /**
@@ -194,8 +196,9 @@ export function parseImportFile(text: string): ParsedImport {
     return parseJsonBackup(trimmed);
   }
 
-  const parsed = parseLog(trimmed);
-  if (parsed.groups.length === 0) {
+  const { sawHeader, ...parsed } = parseLog(trimmed);
+  // A log whose puzzles are all unsupported is a real log with nothing to add.
+  if (parsed.groups.length === 0 && !sawHeader) {
     const hasRows = trimmed.split(/\r?\n/).some((line) => ROW_LINE.test(line));
     throw new Error(
       hasRows

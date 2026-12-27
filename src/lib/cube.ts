@@ -1,35 +1,71 @@
+/**
+ * A sticker model of the 2×2 and 3×3. A state holds one colour per sticker,
+ * face by face in U R F D L B order and row by row as the unfolded net reads.
+ * Every move is a fixed permutation of those stickers, built once from the
+ * geometry and reused.
+ */
 export type FaceKey = "U" | "R" | "F" | "D" | "L" | "B";
 
+export const FACES: readonly FaceKey[] = ["U", "R", "F", "D", "L", "B"];
+
+/** `state[sticker]` is the index into `FACES` of the colour showing there. */
+export type CubeState = Uint8Array;
+
 type Vec = readonly [number, number, number];
-type Facelets = Record<FaceKey, FaceKey[]>;
+type Axis = 0 | 1 | 2;
 
-const FACES: FaceKey[] = ["U", "R", "F", "D", "L", "B"];
-
-const NORMALS: Record<FaceKey, Vec> = {
-  U: [0, 1, 0],
-  D: [0, -1, 0],
-  R: [1, 0, 0],
-  L: [-1, 0, 0],
-  F: [0, 0, 1],
-  B: [0, 0, -1],
+/** Outward normal and in-plane axes of each face, matching the unfolded net. */
+const GEOMETRY: Record<FaceKey, { normal: Vec; right: Vec; down: Vec }> = {
+  U: { normal: [0, 1, 0], right: [1, 0, 0], down: [0, 0, 1] },
+  R: { normal: [1, 0, 0], right: [0, 0, -1], down: [0, -1, 0] },
+  F: { normal: [0, 0, 1], right: [1, 0, 0], down: [0, -1, 0] },
+  D: { normal: [0, -1, 0], right: [1, 0, 0], down: [0, 0, -1] },
+  L: { normal: [-1, 0, 0], right: [0, 0, 1], down: [0, -1, 0] },
+  B: { normal: [0, 0, -1], right: [-1, 0, 0], down: [0, -1, 0] },
 };
 
-/** In-plane axes so the rendered net matches the standard unfolded layout. */
-const BASES: Record<FaceKey, { right: Vec; down: Vec }> = {
-  U: { right: [1, 0, 0], down: [0, 0, 1] },
-  D: { right: [1, 0, 0], down: [0, 0, -1] },
-  R: { right: [0, 0, -1], down: [0, -1, 0] },
-  L: { right: [0, 0, 1], down: [0, -1, 0] },
-  F: { right: [1, 0, 0], down: [0, -1, 0] },
-  B: { right: [-1, 0, 0], down: [0, -1, 0] },
-};
-
-interface MoveSpec {
-  axis: 0 | 1 | 2;
-  sign: 1 | -1;
+export interface Sticker {
+  /** Cubie centre, in half-cubie units so every coordinate is a whole number. */
+  pos: Vec;
+  normal: Vec;
 }
 
-const MOVES: Record<string, MoveSpec> = {
+const stickerKey = ({ pos, normal }: Sticker) => `${pos.join()}|${normal.join()}`;
+
+const stickerCache = new Map<number, Sticker[]>();
+
+/** Every sticker of an N×N cube, in state order. */
+export function stickersOf(size: number): Sticker[] {
+  let stickers = stickerCache.get(size);
+  if (stickers) return stickers;
+
+  stickers = [];
+  const edge = size - 1;
+  for (const face of FACES) {
+    const { normal, right, down } = GEOMETRY[face];
+    for (let row = 0; row < size; row += 1) {
+      for (let col = 0; col < size; col += 1) {
+        const x = 2 * col - edge;
+        const y = 2 * row - edge;
+        const at = (axis: Axis) => normal[axis] * edge + right[axis] * x + down[axis] * y;
+        stickers.push({ pos: [at(0), at(1), at(2)], normal });
+      }
+    }
+  }
+  stickerCache.set(size, stickers);
+  return stickers;
+}
+
+/** Right-handed quarter turn about an axis. */
+function rotate([x, y, z]: Vec, axis: Axis, dir: 1 | -1): Vec {
+  // `0 - n` rather than `-n`, so no coordinate ever becomes -0.
+  if (axis === 0) return dir === 1 ? [x, 0 - z, y] : [x, z, 0 - y];
+  if (axis === 1) return dir === 1 ? [z, y, 0 - x] : [0 - z, y, x];
+  return dir === 1 ? [0 - y, x, z] : [y, 0 - x, z];
+}
+
+/** The face a move turns with: its axis, and which end of the axis it is on. */
+const AXES: Record<FaceKey, { axis: Axis; sign: 1 | -1 }> = {
   U: { axis: 1, sign: 1 },
   D: { axis: 1, sign: -1 },
   R: { axis: 0, sign: 1 },
@@ -38,120 +74,100 @@ const MOVES: Record<string, MoveSpec> = {
   B: { axis: 2, sign: -1 },
 };
 
-interface Sticker {
-  normal: Vec;
-  face: FaceKey;
+/** Slices and rotations turn in the direction of one face. */
+const FOLLOWS: Record<string, FaceKey> = { M: "L", E: "D", S: "F", x: "R", y: "U", z: "F" };
+
+interface Move {
+  /** `next[target[i]] = state[i]` for one clockwise quarter turn. */
+  target: Uint8Array;
+  turns: number;
 }
 
-interface Cubie {
-  pos: Vec;
-  stickers: Sticker[];
+const permutations = new Map<string, Uint8Array>();
+
+function permutation(size: number, name: string): Uint8Array | null {
+  const id = `${size}${name}`;
+  const cached = permutations.get(id);
+  if (cached) return cached;
+
+  const lower = name.toUpperCase() as FaceKey;
+  const face = FOLLOWS[name] ?? (name[0] === name[0]!.toLowerCase() ? lower : (name[0] as FaceKey));
+  const rotation = name === "x" || name === "y" || name === "z";
+  const slice = name === "M" || name === "E" || name === "S";
+  const wide = !rotation && !slice && (name.endsWith("w") || name !== name.toUpperCase());
+  // A 2×2 has no layers inside its two faces.
+  if ((slice || wide) && size < 3) return null;
+
+  const { axis, sign } = AXES[face];
+  const inLayer = (depth: number) => {
+    if (rotation) return true;
+    if (slice) return depth === 0;
+    return depth >= (wide ? size - 3 : size - 1);
+  };
+
+  const stickers = stickersOf(size);
+  const index = new Map(stickers.map((sticker, i) => [stickerKey(sticker), i]));
+  const dir = sign === 1 ? -1 : 1;
+  const target = Uint8Array.from(stickers, (sticker, i) => {
+    if (!inLayer(sticker.pos[axis] * sign)) return i;
+    const moved = {
+      pos: rotate(sticker.pos, axis, dir),
+      normal: rotate(sticker.normal, axis, dir),
+    };
+    return index.get(stickerKey(moved))!;
+  });
+  permutations.set(id, target);
+  return target;
 }
 
-const key = (v: Vec): string => v.map((value) => value.toFixed(2)).join(",");
+/** Face turns, wide turns (`Rw` or `r`), slices and rotations. */
+const TOKEN = /^([URFDLB]w?|[urfdlb]|[MESxyz])(2'?|')?$/;
 
-const sameVector = (a: Vec, b: Vec): boolean => key(a) === key(b);
-
-/** Right-handed 90° rotation about an axis (exact for half-integer grids). */
-function rotate(v: Vec, axis: 0 | 1 | 2, dir: 1 | -1): Vec {
-  const [x, y, z] = v;
-  if (axis === 0) return dir === 1 ? [x, -z, y] : [x, z, -y];
-  if (axis === 1) return dir === 1 ? [z, y, -x] : [-z, y, x];
-  return dir === 1 ? [-y, x, z] : [y, -x, z];
+function parseMove(size: number, token: string): Move | null {
+  const match = TOKEN.exec(token);
+  if (!match) return null;
+  const target = permutation(size, match[1]!);
+  if (!target) return null;
+  const suffix = match[2];
+  return { target, turns: suffix?.startsWith("2") ? 2 : suffix === "'" ? 3 : 1 };
 }
 
-function buildCube(size: number): Cubie[] {
-  const offset = (size - 1) / 2;
-  const cubies: Cubie[] = [];
-
-  for (let x = 0; x < size; x += 1) {
-    for (let y = 0; y < size; y += 1) {
-      for (let z = 0; z < size; z += 1) {
-        const pos: Vec = [x - offset, y - offset, z - offset];
-        if (pos[0] === 0 && pos[1] === 0 && pos[2] === 0) continue;
-
-        const stickers: Sticker[] = [];
-        for (const face of FACES) {
-          const normal = NORMALS[face];
-          const axis = normal[0] !== 0 ? 0 : normal[1] !== 0 ? 1 : 2;
-          const sign = normal[axis]!;
-          if (pos[axis] === sign * offset) {
-            stickers.push({ normal, face });
-          }
-        }
-
-        cubies.push({ pos, stickers });
-      }
-    }
-  }
-
-  return cubies;
-}
-
-function turn(cubies: Cubie[], face: FaceKey, quarterTurns: number, size: number): void {
-  const spec = MOVES[face]!;
-  const layer = spec.sign * ((size - 1) / 2);
-  const dir: 1 | -1 = spec.sign === 1 ? -1 : 1;
-
-  for (let step = 0; step < quarterTurns; step += 1) {
-    for (const cubie of cubies) {
-      if (cubie.pos[spec.axis] !== layer) continue;
-      cubie.pos = rotate(cubie.pos, spec.axis, dir);
-      for (const sticker of cubie.stickers) {
-        sticker.normal = rotate(sticker.normal, spec.axis, dir);
-      }
-    }
-  }
-}
-
-function readFacelets(cubies: Cubie[], size: number): Facelets {
-  const offset = (size - 1) / 2;
-  const byPosition = new Map<string, Cubie>();
-  for (const cubie of cubies) byPosition.set(key(cubie.pos), cubie);
-
-  const facelets = {} as Facelets;
-
-  for (const face of FACES) {
-    const normal = NORMALS[face];
-    const { right, down } = BASES[face];
-    const cells: FaceKey[] = [];
-
-    for (let row = 0; row < size; row += 1) {
-      for (let col = 0; col < size; col += 1) {
-        const pos: Vec = [
-          normal[0] * offset + right[0] * (col - offset) + down[0] * (row - offset),
-          normal[1] * offset + right[1] * (col - offset) + down[1] * (row - offset),
-          normal[2] * offset + right[2] * (col - offset) + down[2] * (row - offset),
-        ];
-        const cubie = byPosition.get(key(pos));
-        const sticker = cubie?.stickers.find((entry) => sameVector(entry.normal, normal));
-        cells.push(sticker ? sticker.face : face);
-      }
-    }
-
-    facelets[face] = cells;
-  }
-
-  return facelets;
+export function solvedState(size: number): CubeState {
+  const perFace = size * size;
+  return Uint8Array.from({ length: 6 * perFace }, (_, i) => Math.floor(i / perFace));
 }
 
 /**
- * Simulates a scramble on an NxN cube. Returns null when the sequence contains
- * notation the 2D net cannot represent (wide turns, slice moves, Square-1, …).
+ * The state after a move sequence, leaving the input as it was. Null when the
+ * sequence contains notation this cube cannot make.
  */
-export function computeFacelets(scramble: string, size: number): Facelets | null {
-  const tokens = scramble.trim().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0 || size < 2) return null;
-
-  const cubies = buildCube(size);
-
-  for (const token of tokens) {
-    const match = /^([URFDLB])(['2]?)$/.exec(token.replace(/\u2019/g, "'"));
-    if (!match) return null;
-    const face = match[1] as FaceKey;
-    const quarterTurns = match[2] === "2" ? 2 : match[2] === "'" ? 3 : 1;
-    turn(cubies, face, quarterTurns, size);
+export function applyMoves(state: CubeState, sequence: string): CubeState | null {
+  const size = Math.sqrt(state.length / 6);
+  let current = state.slice();
+  let next = state.slice();
+  for (const token of sequence.replace(/\u2019/g, "'").split(/\s+/)) {
+    if (!token) continue;
+    const move = parseMove(size, token);
+    if (!move) return null;
+    for (let turn = 0; turn < move.turns; turn += 1) {
+      for (let i = 0; i < current.length; i += 1) next[move.target[i]!] = current[i]!;
+      [current, next] = [next, current];
+    }
   }
+  return current;
+}
 
-  return readFacelets(cubies, size);
+/** The colours on each face after a scramble, for drawing the net. */
+export function computeFacelets(scramble: string, size: number): Record<FaceKey, FaceKey[]> | null {
+  if (!scramble.trim()) return null;
+  const state = applyMoves(solvedState(size), scramble);
+  if (!state) return null;
+
+  const perFace = size * size;
+  return Object.fromEntries(
+    FACES.map((face, f) => [
+      face,
+      Array.from(state.subarray(f * perFace, (f + 1) * perFace), (colour) => FACES[colour]!),
+    ]),
+  ) as Record<FaceKey, FaceKey[]>;
 }

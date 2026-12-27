@@ -30,8 +30,6 @@ const STICKER_INSET = 0.075;
 const NET_SIZES: Partial<Record<PuzzleId, number>> = {
   "222": 2,
   "333": 3,
-  "333oh": 3,
-  "333bf": 3,
 };
 
 /** The net is only meaningful for the puzzles whose geometry it models. */

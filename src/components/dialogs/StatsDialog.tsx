@@ -16,7 +16,7 @@ import {
   validTimes,
   type SessionStats,
 } from "../../lib/stats";
-import { PUZZLE_GROUPS, puzzleById } from "../../lib/puzzles";
+import { PUZZLES, puzzleById } from "../../lib/puzzles";
 import { solvesOfSession } from "../../lib/sessions";
 import { DistributionChart, TrendChart } from "../charts";
 import type { PuzzleId, Session, Solve } from "../../lib/types";
@@ -321,42 +321,29 @@ function SessionBrowser({
     );
   }
 
-  return (
-    <div className="space-y-3">
-      {PUZZLE_GROUPS.map((group) => {
-        const items = group.items.filter((item) =>
-          sessions.some((session) => session.puzzle === item.id),
-        );
-        if (items.length === 0) return null;
+  // Listed puzzle by puzzle, newest session first within each.
+  const rows = PUZZLES.flatMap((item) =>
+    sessions
+      .filter((session) => session.puzzle === item.id)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((session) => ({ session, item })),
+  );
 
-        return (
-          <div key={group.label}>
-            <h3 className="eyebrow mb-1.5">{group.label}</h3>
-            <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.055]">
-              {items
-                .flatMap((item) =>
-                  sessions
-                    .filter((session) => session.puzzle === item.id)
-                    .sort((a, b) => b.createdAt - a.createdAt)
-                    .map((session) => ({ session, item })),
-                )
-                .map(({ session, item }) => (
-                  <SessionRow
-                    key={session.id}
-                    session={session}
-                    puzzleLabel={item.short}
-                    active={session.id === activeSession?.id}
-                    solves={bySession.get(session.id) ?? NO_SOLVES}
-                    onOpen={onOpenSession}
-                    onDelete={onDeleteSession}
-                    onRename={onRenameSession}
-                  />
-                ))}
-            </ul>
-          </div>
-        );
-      })}
-    </div>
+  return (
+    <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/[0.055]">
+      {rows.map(({ session, item }) => (
+        <SessionRow
+          key={session.id}
+          session={session}
+          puzzleLabel={item.short}
+          active={session.id === activeSession?.id}
+          solves={bySession.get(session.id) ?? NO_SOLVES}
+          onOpen={onOpenSession}
+          onDelete={onDeleteSession}
+          onRename={onRenameSession}
+        />
+      ))}
+    </ul>
   );
 }
 

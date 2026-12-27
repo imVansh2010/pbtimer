@@ -12,10 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: DEFAULT_ACCENT,
 };
 
-/**
- * Turns anything that claims to be settings into settings. Used for the stored
- * copy, for a snapshot arriving from another device, and for the cloud row.
- */
+/** Turns anything that claims to be settings, such as the stored copy, into settings. */
 export function sanitizeSettings(value: unknown): Settings {
   const input = typeof value === "object" && value !== null ? (value as Partial<Settings>) : {};
   return {

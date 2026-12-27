@@ -1,21 +1,9 @@
 export type Penalty = "ok" | "plus2" | "dnf";
 
-export type PuzzleId =
-  | "222"
-  | "333"
-  | "444"
-  | "555"
-  | "666"
-  | "777"
-  | "333oh"
-  | "333bf"
-  | "pyram"
-  | "skewb"
-  | "minx"
-  | "sq1";
+export type PuzzleId = "222" | "333" | "444";
 
 export interface Solve {
-  /** UUID, so the same solve keeps its identity across devices. */
+  /** UUID, so an import can tell which solves it already has. */
   id: string;
   /** Raw timer time in milliseconds, before penalty. */
   ms: number;
@@ -24,8 +12,6 @@ export interface Solve {
   puzzle: PuzzleId;
   /** Epoch milliseconds. */
   date: number;
-  /** Epoch milliseconds of the last edit (penalty), used when merging devices. */
-  updatedAt?: number;
   /** Session this solve belongs to. Solves from older files have none until adopted. */
   sessionId?: string;
 }

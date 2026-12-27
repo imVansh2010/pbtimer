@@ -141,9 +141,9 @@ export function solvesOfSession(solves: Solve[], sessionId: string | undefined):
 
 /**
  * Gives session-less solves a home. This is how data written before sessions
- * existed (or arriving from the cloud, which has no session column) becomes
+ * existed becomes
  * browsable instead of invisible: one ordinary named session per event,
- * reused on later passes so a sync cannot pile them up.
+ * reused on later passes so they cannot pile up.
  */
 export function adoptOrphans(
   solves: Solve[],
