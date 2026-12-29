@@ -2,7 +2,7 @@
 
     python train.py corners --steps 20000
     python train.py faces --steps 8000
-    python train.py corners --steps 2500 --real 0.33 --holdout 4 --start runs/corners.pt --out corners_try
+    python train.py corners --steps 2500 --real 0.33 --holdout 4 --start runs/corners_v1.pt --out corners_try
 
 --holdout leaves one recording setup out of training so it can be scored fairly.
 """

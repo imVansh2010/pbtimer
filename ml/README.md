@@ -2,7 +2,7 @@
 
 Two small models: one finds the cube's corners, the other reads the stickers on a flattened face. They train on drawn cubes mixed with real frames.
 
-Videos stay in `eval/clips/` and frames in `eval/work/`. Git ignores both.
+Videos stay in `eval/clips/` and frames in `eval/work/`. Git ignores both. Trained weights are saved in `ml/runs/`, which git ignores too.
 
 ## Setup
 
@@ -21,7 +21,7 @@ Run these with `ml/.venv/Scripts/python.exe`, in order. Each script's opening co
 2. `autolabel.py` finds the cube in each frame by matching the scramble's colors.
 3. `real_data.py` keeps the good fits, and writes the labels and a page for checking them.
 4. `train.py` trains one model on drawn cubes (`synth.py`) and real frames. `model.py` defines both models.
-5. `score.py` scores saved weights on recordings they weren't trained on.
+5. `shape.py` uses the cube's shape to fix a corner that is far off, and `score.py` scores saved weights on recordings they weren't trained on.
 6. `export.py` writes the weights you name to `public/models/` as ONNX.
 
 ## The first recording (2026-12-26)

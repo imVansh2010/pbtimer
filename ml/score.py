@@ -1,6 +1,6 @@
 """Scores weights in runs/ on real frames they were not trained on.
 
-    python ml/score.py corners faces 4          the names in runs/, then the setup that was held out
+    python ml/score.py corners_try faces_try2 4     the names in runs/, then the setup that was held out
 
 Also scores the 2026-12-26 recording, which no training run uses.
 """
@@ -14,6 +14,7 @@ import torch
 
 import evaluate
 import model
+import shape
 import synth
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,7 +65,7 @@ def december_26():
 
 
 def score(title, frames, corners_net, faces_net):
-    misses, tally, sure = [], {"model corners": [0, 0], "true corners": [0, 0]}, []
+    misses, tally, sure = [], {"model corners": [0, 0], "repaired corners": [0, 0], "true corners": [0, 0]}, []
     unsure = wrong = guessed = hidden = 0  # with the model's own corners
     for _, image, corners, truth in frames:
         small = cv2.resize(image, (synth.WIDTH, synth.HEIGHT), interpolation=cv2.INTER_AREA)
@@ -81,7 +82,8 @@ def score(title, frames, corners_net, faces_net):
             edge = np.linalg.norm(corners[1] - corners[2])
         misses += list(np.linalg.norm(points - corners, axis=1)[inside] / edge)
         sure += [c for _, c in found]
-        for kind, use in (("model corners", points), ("true corners", corners)):
+        repaired, _ = shape.repair(points, [c for _, c in found], 1280)
+        for kind, use in (("model corners", points), ("repaired corners", repaired), ("true corners", corners)):
             for name, ids in truth.items():
                 quad = use[list(synth.FACE_CORNERS[name])]
                 if np.isnan(quad).any():
