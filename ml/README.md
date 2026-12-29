@@ -1,16 +1,36 @@
 # Model work
 
-Videos stay in `eval/clips/`, which git ignores. `eval/labels.json` holds times and scrambles.
+Two small models: one finds the cube's corners, the other reads the stickers on a flattened face. They train on drawn cubes mixed with real frames.
+
+Videos stay in `eval/clips/` and frames in `eval/work/`. Git ignores both.
+
+## Setup
 
 ```bash
 uv venv --python 3.12 ml/.venv
 uv pip install --python ml/.venv/Scripts/python.exe numpy opencv-python-headless onnx onnxscript onnxruntime
 # Intel Arc build; use the PyTorch build that matches your GPU
 uv pip install --python ml/.venv/Scripts/python.exe torch torchvision --index-url https://download.pytorch.org/whl/xpu
-ml/.venv/Scripts/python.exe ml/cut_clips.py   # one clip per solve, needs ffmpeg
 ```
 
-The marks were read by eye and checked by the owner. To correct them, open `ml/label.html` in a
-browser and pick the video and `eval/labels.json`.
+## Retraining
 
-Clips 3, 6 and 8 are for testing only. Never train or tune on them.
+Run these with `ml/.venv/Scripts/python.exe`, in order. Each script's opening comment has its arguments.
+
+1. `grab_frames.py` saves sharp frames where the cube's state is known, plus some with no cube.
+2. `autolabel.py` finds the cube in each frame by matching the scramble's colors.
+3. `real_data.py` keeps the good fits, and writes the labels and a page for checking them.
+4. `train.py` trains one model on drawn cubes (`synth.py`) and real frames. `model.py` defines both models.
+5. `score.py` scores saved weights on recordings they weren't trained on.
+6. `export.py` writes the weights you name to `public/models/` as ONNX.
+
+## The first recording (2026-12-26)
+
+Never train on this one. It is a test set.
+
+- `cut_clips.py` cuts it into one clip per solve. Needs ffmpeg.
+- `label.html` edits the times in `eval/labels.json`. Open it in a browser and pick the video and the JSON file.
+- `add_scrambles.py` adds each solve's scramble from a pbtimer backup.
+- `test_frames.py` saves the bigger test: inspection frames labelled from the scramble, and the mid-solve frames marked in `eval/mid_solve.json`.
+- `eval_frames.py` and `mark_real.py` made the hand-marked stickers in `eval/real.json`.
+- `evaluate.py` scores the exported ONNX models on them.

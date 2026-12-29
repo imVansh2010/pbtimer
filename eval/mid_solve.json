@@ -1,0 +1,177 @@
+{
+  "mid1_030.44": {
+    "corners": [[726.1, 190.4], [975.2, 192.7], [1048.3, 348.3], [723.8, 342.0], null, null],
+    "top": "ggrbyybry",
+    "front": "oybbgy-g-"
+  },
+  "mid1_031.81": {
+    "corners": [[622.4, 176.1], [840.1, 134.4], [914.7, 228.7], [630.3, 277.4], null, null],
+    "top": "wybrybggg",
+    "front": "yrybgg---"
+  },
+  "mid1_033.28": {
+    "corners": [[745.9, 156.2], [981.6, 193.9], [1046.0, 323.6], [739.6, 275.6], null, null],
+    "top": "brryybry-",
+    "front": "ggygggggg"
+  },
+  "mid1_037.66": {
+    "corners": [null, null, [940.4, 443.0], [626.1, 406.9], null, null],
+    "top": "yyyyyyyyy",
+    "front": "bgrooo---"
+  },
+  "mid2_053.37": {
+    "corners": [[641.8, 268.3], [857.9, 262.8], [919.1, 363.4], [644.1, 367.3], null, null],
+    "top": "gwrwybyby",
+    "front": "oyogb-o--"
+  },
+  "mid2_056.48": {
+    "corners": [[621.0, 194.9], [868.5, 183.1], [944.7, 358.3], [619.4, 369.3], null, null],
+    "top": "bybbybwgg",
+    "front": "ryoyggyg-"
+  },
+  "mid2_059.48": {
+    "corners": [[614.3, 257.7], [861.8, 254.6], [905.0, 447.9], [594.6, 435.3], null, null],
+    "top": "yyyyyybyb",
+    "front": "yryrrr-r-"
+  },
+  "mid2_061.59": {
+    "corners": [null, [915.3, 250.6], [938.9, 465.1], [615.1, 414.0], null, null],
+    "top": "yyyyyyyyy",
+    "front": "orb-rr-r-"
+  },
+  "mid3_083.55": {
+    "corners": [null, [872.2, 252.7], [940.5, 473.5], [662.2, 487.7], null, null],
+    "top": "goyyyryy-",
+    "front": "bgb-r--g-"
+  },
+  "mid3_085.68": {
+    "corners": [[560.1, 415.1], [794.2, 370.4], [866.5, 600.6], [574.2, 655.6], null, null],
+    "top": "wbwgyyyyy",
+    "front": "gro------"
+  },
+  "mid3_092.67": {
+    "corners": [[623.0, 211.7], null, [915.3, 372.8], [597.9, 351.6], null, null],
+    "top": "ybyoyybyr",
+    "front": "oggggggg-"
+  },
+  "mid4_114.26": {
+    "corners": [null, [940.6, 219.3], [867.5, 470.7], [627.9, 380.4], null, null],
+    "top": "royyyrbby",
+    "front": "rwogg-r--"
+  },
+  "mid4_114.66": {
+    "corners": [null, [954.5, 271.8], [937.8, 509.3], [658.7, 436.0], null, null],
+    "top": "bobyyobry",
+    "front": "rbggg-r--"
+  },
+  "mid4_120.84": {
+    "corners": [[622.9, 189.6], [854.6, 120.5], [996.1, 244.6], [687.3, 336.6], null, null],
+    "top": "ggg-ygy-y",
+    "front": "ggo-bb-b-"
+  },
+  "mid4_125.38": {
+    "corners": [[621.3, 200.8], [837.4, 220.4], [908.1, 314.7], [617.4, 297.4], null, null],
+    "top": "ryyyyyyyb",
+    "front": "ogybbb-b-"
+  },
+  "mid4_127.56": {
+    "corners": [null, null, [875.5, 503.3], [582.2, 438.3], null, null],
+    "top": "yyyyyyyyy",
+    "front": "ogbbbb-b-"
+  },
+  "mid5_153.82": {
+    "corners": [null, [866.0, 344.9], [820.4, 511.4], [594.9, 419.5], null, null],
+    "top": "wry-ygwbo",
+    "front": "rr-og----"
+  },
+  "mid5_154.79": {
+    "corners": [[586.4, 349.5], [779.7, 326.7], [815.1, 394.3], [562.9, 406.9], null, null],
+    "top": "grygygwbo",
+    "front": "rrwog-woo"
+  },
+  "mid5_158.47": {
+    "corners": [null, null, [872.8, 389.8], [556.2, 410.7], null, null],
+    "top": "---g--wg-",
+    "front": "bog-oo-oo"
+  },
+  "mid5_160.64": {
+    "corners": [[678.4, 216.2], [943.1, 213.9], [954.9, 429.9], [641.4, 415.8], null, null],
+    "top": "brrgyygy-",
+    "front": "yobbbb-b-"
+  },
+  "mid5_162.91": {
+    "corners": [null, null, [950.2, 474.1], [635.9, 442.6], null, null],
+    "top": "yyyyyyyyy",
+    "front": "rro-bb---"
+  },
+  "mid6_187.31": {
+    "corners": [[627.7, 226.4], [874.4, 227.9], [935.7, 399.2], [619.9, 401.6], null, null],
+    "top": "yyygyyorg",
+    "front": "yyyggg-g-"
+  },
+  "mid6_189.28": {
+    "corners": [null, [885.8, 231.9], [934.5, 414.9], [636.7, 407.1], null, null],
+    "top": "yyyyyyyy-",
+    "front": "brgggg-g-"
+  },
+  "mid7_207.83": {
+    "corners": [null, [822.5, 240.6], [755.7, 413.4], [553.8, 319.1], null, null],
+    "top": "rbw-ybbgg",
+    "front": "wrr-g----"
+  },
+  "mid7_208.73": {
+    "corners": [[579.1, 312.6], [777.1, 307.1], [794.4, 458.0], [557.1, 458.0], null, null],
+    "top": "rorgybbgg",
+    "front": "wrryg-gb-"
+  },
+  "mid7_209.53": {
+    "corners": [[728.8, 190.0], [924.7, 258.3], [831.3, 423.3], [614.7, 316.7], null, null],
+    "top": "woryybrgg",
+    "front": "brrwg-gg-"
+  },
+  "mid7_212.47": {
+    "corners": [[629.1, 227.3], [868.8, 195.9], [926.1, 406.4], [637.0, 442.6], null, null],
+    "top": "boo-ygryg",
+    "front": "brorr----"
+  },
+  "mid7_213.34": {
+    "corners": [null, null, [972.8, 408.7], [677.0, 402.8], null, null],
+    "top": "-gg-yyb-y",
+    "front": "orrrrr-r-"
+  },
+  "mid7_215.08": {
+    "corners": [[663.2, 165.9], [891.1, 181.6], [930.4, 348.9], [642.0, 311.2], null, null],
+    "top": "yyyyyyyyy",
+    "front": "rrr-rr-r-"
+  },
+  "mid8_233.19": {
+    "corners": [[644.8, 101.2], [859.3, 135.0], [898.6, 262.3], [629.9, 215.9], null, null],
+    "top": "boogyyrbb",
+    "front": "yrybg--g-"
+  },
+  "mid8_234.43": {
+    "corners": [[723.0, 164.7], [956.3, 179.7], [977.2, 308.8], [681.3, 278.8], null, null],
+    "top": "ggyyyyrgr",
+    "front": "brgbgg-g-"
+  },
+  "mid8_236.83": {
+    "corners": [[660.3, 245.7], [881.2, 222.3], [962.0, 343.2], null, null, null],
+    "top": "ygobybyyr",
+    "front": "-og-gg-g-"
+  },
+  "mid8_237.13": {
+    "corners": [[700.7, 211.1], [926.2, 244.9], [977.3, 413.8], [692.9, 366.6], null, null],
+    "top": "obrgyyyyb",
+    "front": "orrggg-g-"
+  },
+  "mid8_238.81": {
+    "corners": [null, [897.0, 228.0], [920.6, 373.4], [647.1, 305.0], null, null],
+    "top": "yyyyyyyyy",
+    "front": "boggggg--"
+  },
+  "mid8_239.11": {
+    "corners": [[569.3, 243.2], [777.7, 197.3], null, [640.2, 501.5], null, null],
+    "top": "gyygyygy-",
+    "front": "-b-------"
+  }
+}
