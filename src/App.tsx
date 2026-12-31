@@ -42,7 +42,10 @@ import type { PuzzleId, Session, Settings } from "./lib/types";
 import { ResultBar } from "./features/timer/ResultBar";
 import { AnalysisPanel } from "./features/analysis/AnalysisPanel";
 import { useCamera } from "./vision/useCamera";
+import { useReader } from "./vision/useReader";
 import { useRecorder } from "./vision/useRecorder";
+import { notesFor } from "./analysis/readerText";
+import type { Outcome } from "./lib/reading/solveReading";
 
 const ReviewScreen = lazy(() => import("./features/review/ReviewScreen"));
 
@@ -154,7 +157,10 @@ export default function App() {
 
   function recordSolve(result: SolveResult) {
     const id = record(result, scramble);
-    if (result.startedAt !== undefined) recorder.finish(id, result.startedAt);
+    if (result.startedAt !== undefined) {
+      recorder.finish(id, result.startedAt);
+      reader.finish(id, result.startedAt, result.ms);
+    }
     nextScramble();
   }
 
@@ -172,6 +178,23 @@ export default function App() {
   const recorder = useRecorder(camera.stream, focusing);
   const clip = recorder.clip;
 
+  const [lastRead, setLastRead] = useState<{ solveId: string; outcome: Outcome } | null>(null);
+  const { addDetected } = store;
+  const onRead = useCallback(
+    (solveId: string, outcome: Outcome) => {
+      if (outcome.analysis) addDetected(solveId, outcome.analysis);
+      setLastRead({ solveId, outcome });
+    },
+    [addDetected],
+  );
+  const reader = useReader({
+    stream: camera.stream,
+    scramble,
+    attempting: focusing,
+    running,
+    onRead,
+  });
+
   const reviewSolve = solves.find((solve) => solve.id === review.id) ?? null;
   // Another tab can delete the solve under review, which must not leave the
   // timer locked behind a dialog that is no longer there.
@@ -183,7 +206,11 @@ export default function App() {
   const resultSolve =
     !focusing &&
     settled?.puzzle === "333" &&
-    (settled.analysis || settled.id === clip?.solveId || settled.id === recorder.savingId)
+    (settled.analysis ||
+      settled.id === clip?.solveId ||
+      settled.id === recorder.savingId ||
+      settled.id === reader.readingId ||
+      settled.id === lastRead?.solveId)
       ? settled
       : null;
 
@@ -192,7 +219,12 @@ export default function App() {
   // Only while the filmed solve is still the newest one here.
   const last = sessionSolves[0];
   const pendingId =
-    last && last.id === clip?.solveId && !last.analysis?.splits.length ? last.id : null;
+    last &&
+    last.id === clip?.solveId &&
+    last.id !== reader.readingId &&
+    !last.analysis?.splits.length
+      ? last.id
+      : null;
   const enableCamera = useCallback(() => setSettings((s) => ({ ...s, camera: true })), []);
 
   useEffect(() => {
@@ -362,6 +394,7 @@ export default function App() {
           typedMode={typedMode}
           modalOpen={modalOpen}
           camera={cameraOn ? camera : null}
+          reader={reader}
           onEnableCamera={analyzing && !settings.camera ? enableCamera : null}
           result={
             resultSolve ? (
@@ -369,6 +402,9 @@ export default function App() {
                 solve={resultSolve}
                 solves={solves}
                 saving={resultSolve.id === recorder.savingId}
+                reading={resultSolve.id === reader.readingId}
+                slow={reader.state === "slow"}
+                notes={resultSolve.id === lastRead?.solveId ? notesFor(lastRead.outcome) : []}
                 onReview={() => openReview(resultSolve.id)}
               />
             ) : null

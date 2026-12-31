@@ -193,6 +193,15 @@ export function useSolveStore({ puzzle, setPuzzle, resetDisplay }: SolveStoreOpt
     );
   }, []);
 
+  /** Splits found by the camera. Anything marked by hand in the meantime wins. */
+  const addDetected = useCallback((id: string, analysis: Analysis) => {
+    setSolves((previous) =>
+      previous.map((solve) =>
+        solve.id === id && !solve.analysis ? { ...solve, analysis } : solve,
+      ),
+    );
+  }, []);
+
   const deleteSolves = useCallback(
     (ids: string[]) => {
       if (ids.length === 0) return;
@@ -328,6 +337,7 @@ export function useSolveStore({ puzzle, setPuzzle, resetDisplay }: SolveStoreOpt
     clearDeletedMark,
     applyPenalty,
     setAnalysis,
+    addDetected,
     deleteSolve,
     deleteSolves,
     undoDelete,

@@ -17,7 +17,10 @@ TOLERANCE = 0.12  # of the cube's width, the same line score.py draws between ri
 
 def fit(points, group, camera):
     """Where all six corners would be for the cube that best matches `group`."""
-    found, turn, move = cv2.solvePnP(CUBE[group], points[group], camera, None, flags=cv2.SOLVEPNP_SQPNP)
+    try:
+        found, turn, move = cv2.solvePnP(CUBE[group], points[group], camera, None, flags=cv2.SOLVEPNP_SQPNP)
+    except cv2.error:  # the points are almost on top of each other, as when no cube is in view
+        return None
     if not found or move[2, 0] < 3:
         return None
     placed = CUBE @ cv2.Rodrigues(turn)[0].T + move[:, 0]

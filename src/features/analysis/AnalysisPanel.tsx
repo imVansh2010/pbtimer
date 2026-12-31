@@ -84,8 +84,8 @@ export const AnalysisPanel = memo(function AnalysisPanel({
       ) : (
         <p className="mt-1.5 text-[13.5px] leading-5 text-muted">
           {cameraOn
-            ? "Do a solve, then mark its cross, F2L, OLL and PLL on the video."
-            : "Film a solve, mark its four phases and see where the time went."}
+            ? "Do a solve on camera to see your cross, F2L, OLL and PLL times."
+            : "Film a solve to see its four phases and where the time went."}
         </p>
       )}
 

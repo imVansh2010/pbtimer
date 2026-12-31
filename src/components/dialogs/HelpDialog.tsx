@@ -208,8 +208,15 @@ export function HelpDialog({ open, onClose }: HelpDialogProps) {
                 so download it if you want it.
               </p>
               <p>
-                Press <strong className="font-medium text-chalk-dim">Analyze this solve</strong>{" "}
-                after a solve. Move the video to your first turn, the end of the cross, F2L and OLL,
+                pbtimer watches the cube and works out when your cross, F2L, OLL and PLL ended, and
+                where you paused. It needs to see the top of the cube and one side, in good light.
+                The first time, it downloads about 12 MB. On a slower computer the splits take a
+                little longer to show up.
+              </p>
+              <p>
+                If it can't follow a solve, press{" "}
+                <strong className="font-medium text-chalk-dim">Analyze this solve</strong> and mark
+                it yourself. Move the video to your first turn, the end of the cross, F2L and OLL,
                 and your last turn, and press <kbd className="kbd">M</kbd> at each. Press{" "}
                 <kbd className="kbd">P</kbd> where a pause starts and again where it ends. Drag the
                 handles under the timeline to adjust.

@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
-import { boundariesOf, MARK_LABELS, moveBoundary, PHASE_LABELS } from "../../analysis/splits";
+import { boundariesOf, MARK_LABELS, moveBoundary, PHASE_LABELS, SURE } from "../../analysis/splits";
 import { seconds } from "../../analysis/report";
 import { cn } from "../../lib/cn";
 import type { Pause, Split } from "../../lib/types";
@@ -15,9 +15,6 @@ interface TimelineProps {
   onSeek: (ms: number) => void;
   onSplitsChange: (splits: Split[]) => void;
 }
-
-/** Below this an edge is a guess and is drawn dashed. */
-const SURE = 0.6;
 
 export function Timeline({
   solveMs,

@@ -17,6 +17,7 @@ import { cn } from "../../lib/cn";
 import { puzzleById } from "../../lib/puzzles";
 import type { Penalty, PuzzleId, Settings } from "../../lib/types";
 import type { Camera } from "../../vision/useCamera";
+import type { Reader } from "../../vision/useReader";
 import { CameraTile } from "./CameraTile";
 
 interface TimerStageProps {
@@ -39,6 +40,7 @@ interface TimerStageProps {
   modalOpen: boolean;
   /** Set while the camera is in use. */
   camera: Camera | null;
+  reader: Reader;
   /** Set while the camera could be turned on and isn't. */
   onEnableCamera: (() => void) | null;
   /** What the last solve showed, placed under the time. */
@@ -63,6 +65,7 @@ export function TimerStage({
   typedMode,
   modalOpen,
   camera,
+  reader,
   onEnableCamera,
   result,
 }: TimerStageProps) {
@@ -272,7 +275,7 @@ export function TimerStage({
                 {netShown ? (
                   <CubeNet scramble={scramble} puzzle={puzzle} />
                 ) : (
-                  <CameraTile camera={camera} compact={result !== null} />
+                  <CameraTile camera={camera} reader={reader} compact={result !== null} />
                 )}
               </div>
             ) : (

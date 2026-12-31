@@ -18,6 +18,9 @@ export const MARK_LABELS = ["First turn", "Cross done", "F2L done", "OLL done", 
 
 const MAX_PAUSES = 100;
 
+/** Splits less certain than this are drawn as unsure. */
+export const SURE = 0.6;
+
 export function boundariesOf(splits: Split[]): number[] {
   return splits.length === PHASES.length
     ? [splits[0]!.startMs, ...splits.map((split) => split.endMs)]
