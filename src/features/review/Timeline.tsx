@@ -1,25 +1,31 @@
 import { useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { boundariesOf, MARK_LABELS, moveBoundary, PHASE_LABELS, SURE } from "../../analysis/splits";
 import { seconds } from "../../analysis/report";
+import type { Change } from "../../analysis/compare";
 import { cn } from "../../lib/cn";
 import type { Pause, Split } from "../../lib/types";
+import { phaseFill } from "./changeColors";
 
 interface TimelineProps {
   solveMs: number;
   splits: Split[];
   pauses: Pause[];
+  /** How each phase compares with the usual, once there is one. */
+  changes: Array<Change | undefined>;
   /** Marks placed so far, while the phases are being marked. */
   marks: number[];
   /** Moved every frame by the player, without rendering. */
   playheadRef: RefObject<HTMLDivElement | null>;
   onSeek: (ms: number) => void;
-  onSplitsChange: (splits: Split[]) => void;
+  /** Null when the splits are only for looking at. */
+  onSplitsChange: ((splits: Split[]) => void) | null;
 }
 
 export function Timeline({
   solveMs,
   splits,
   pauses,
+  changes,
   marks,
   playheadRef,
   onSeek,
@@ -28,7 +34,7 @@ export function Timeline({
   // Held here while dragging, so storage is written once, on release.
   const [draft, setDraft] = useState<Split[] | null>(null);
   const shown = draft ?? splits;
-  const boundaries = boundariesOf(shown);
+  const boundaries = onSplitsChange ? boundariesOf(shown) : [];
   const at = (ms: number) => `${Math.min(100, Math.max(0, (ms / solveMs) * 100))}%`;
 
   const msAt = (event: PointerEvent<HTMLElement>) => {
@@ -60,7 +66,7 @@ export function Timeline({
       onSeek(boundariesOf(next)[index]!);
       return;
     }
-    if (draft !== splits) onSplitsChange(draft);
+    if (draft !== splits) onSplitsChange?.(draft);
     setDraft(null);
   }
 
@@ -71,7 +77,7 @@ export function Timeline({
     event.stopPropagation();
     const ms = boundaries[index]! + step * (event.shiftKey ? 500 : 50);
     const next = moveBoundary(splits, index, ms, solveMs);
-    onSplitsChange(next);
+    onSplitsChange?.(next);
     onSeek(boundariesOf(next)[index]!);
   }
 
@@ -83,11 +89,12 @@ export function Timeline({
         onPointerMove={scrub}
         className="relative h-14 cursor-pointer touch-none rounded-lg bg-white/[0.04]"
       >
-        {shown.map((split) => (
+        {shown.map((split, i) => (
           <div
             key={split.phase}
             className={cn(
-              `phase-${split.phase} absolute inset-y-0 flex flex-col justify-center overflow-hidden rounded-md border-x border-ink-950 px-1.5 leading-tight`,
+              "absolute inset-y-0 flex flex-col justify-center overflow-hidden rounded-md border-x border-ink-950 px-1.5 leading-tight",
+              phaseFill(split.phase, changes[i]),
               split.confidence < SURE && "border-dashed border-chalk/60",
             )}
             style={{ left: at(split.startMs), width: at(split.endMs - split.startMs) }}
@@ -95,7 +102,7 @@ export function Timeline({
             <span className="truncate text-[12px] font-medium text-chalk">
               {PHASE_LABELS[split.phase]}
             </span>
-            <span className="truncate font-mono text-[12px] tabular-nums text-chalk-dim">
+            <span className="truncate font-mono text-[12px] tabular-nums text-chalk">
               {seconds(split.endMs - split.startMs)}
             </span>
           </div>

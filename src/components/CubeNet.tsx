@@ -1,18 +1,8 @@
 import { memo, useMemo } from "react";
 import { computeFacelets, type FaceKey } from "../lib/cube";
+import { FACE_COLORS } from "../lib/cubeColors";
 import { cn } from "../lib/cn";
 import type { PuzzleId } from "../lib/types";
-
-/* Standard cube scheme, spaced apart in hue and lightness so yellow and orange
-   never read as the same sticker on a small net. */
-const FACE_COLOURS: Record<FaceKey, string> = {
-  U: "#f4f4f8",
-  R: "#ef4750",
-  F: "#21c77a",
-  D: "#ffd84a",
-  L: "#ff8a3c",
-  B: "#4d8bff",
-};
 
 /** Net positions in face units: U on top, L F R B across, D below. */
 const PLACEMENT: Record<FaceKey, { x: number; y: number }> = {
@@ -75,7 +65,7 @@ export const CubeNet = memo(function CubeNet({ scramble, puzzle, className }: Cu
                 width={1 - STICKER_INSET * 2}
                 height={1 - STICKER_INSET * 2}
                 rx={0.18}
-                fill={FACE_COLOURS[colour]}
+                fill={FACE_COLORS[colour]}
                 stroke="rgba(0,0,0,0.42)"
                 strokeWidth={0.05}
               />

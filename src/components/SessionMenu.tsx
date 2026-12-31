@@ -101,7 +101,7 @@ export function SessionMenu({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Session: ${activeSession?.name ?? "none"}`}
+        aria-label={`Session: ${activeSession?.name ?? "New session"}`}
         title="Sessions"
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}

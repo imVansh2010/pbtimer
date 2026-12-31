@@ -7,8 +7,8 @@
 import { applyMoves, solvedState } from "../cube";
 
 /** Color ids as the model gives them. */
-export const WHITE = 0;
-export const YELLOW = 1;
+const WHITE = 0;
+const YELLOW = 1;
 export const COVERED = 6;
 export const CLASSES = 7;
 /** Stickers in view: nine on top, then nine on the front, each row by row. */
@@ -18,7 +18,7 @@ export const STICKERS = 18;
 export const COLOR_OF_FACE: readonly number[] = [WHITE, 4, 2, YELLOW, 5, 3];
 
 /** Of the 18 stickers in view, how many must agree before a frame is trusted. */
-export const MIN_AGREE = 13;
+const MIN_AGREE = 13;
 /** How many more must agree than for the next best way to hold it. */
 const MIN_LEAD = 3;
 /** Of every color, before any comparing is done. */

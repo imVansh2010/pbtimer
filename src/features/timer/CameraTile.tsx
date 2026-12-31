@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
 import type { Camera, CameraState } from "../../vision/useCamera";
+import type { View } from "../../lib/reading/viewCheck";
 import type { Reader } from "../../vision/useReader";
 
 const STATUS: Record<CameraState, string> = {
@@ -13,15 +14,22 @@ const STATUS: Record<CameraState, string> = {
   failed: "The camera stopped working",
 };
 
+const VIEW_PROBLEMS: Record<Exclude<View, "cube">, string> = {
+  "cut-off": "Cube partly out of view",
+  dark: "Too dark to see the cube",
+  none: "No cube in view",
+};
+
 /** With a working camera, the line is about reading the cube. */
-function readerStatus({ state, scramble }: Reader): string {
+function readerStatus({ state, scramble, view }: Reader): string {
   if (state === "loading") return "Loading the cube reader";
-  if (state === "unsupported") return "This browser can't find splits. You can mark them yourself.";
-  if (state === "too-slow") return "Too slow to find splits here. You can mark them yourself.";
+  if (state === "unsupported") return "This browser can't find splits.";
+  if (state === "too-slow") return "This computer is too slow to find splits.";
   if (state === "failed") return "The cube reader stopped working.";
+  if (view && view !== "cube") return VIEW_PROBLEMS[view];
   if (scramble === "matches") return "Scramble matches";
   if (scramble === "slip") return "One move off the scramble";
-  return STATUS.ready;
+  return view ? "Cube in view" : STATUS.ready;
 }
 
 /** The live preview, mirrored like any webcam view. The recording is not. */
@@ -38,6 +46,7 @@ export function CameraTile({
   const video = useRef<HTMLVideoElement>(null);
   const { state, stream, retry } = camera;
   const broken = state !== "ready" && state !== "starting" && state !== "off";
+  const badView = state === "ready" && reader.view !== null && reader.view !== "cube";
   const readerFailed = state === "ready" && reader.state === "failed";
 
   useEffect(() => {
@@ -47,10 +56,10 @@ export function CameraTile({
   return (
     <div
       className={cn(
-        "pointer-events-auto relative aspect-video w-44 overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-500 ease-in-out",
+        "pointer-events-auto relative aspect-video overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-500 ease-in-out",
         compact
-          ? "@min-[700px]:w-[min(24rem,42svh,max(11rem,50cqw-12rem))]"
-          : "@min-[700px]:w-[min(24rem,42svh)]",
+          ? "w-32 @min-[700px]:w-[min(24rem,42svh,max(11rem,50cqw-12rem))]"
+          : "w-44 @min-[700px]:w-[min(24rem,42svh)]",
       )}
     >
       {stream ? (
@@ -68,7 +77,10 @@ export function CameraTile({
         className={cn(
           "absolute text-[12px] leading-4",
           stream
-            ? "bottom-1 left-1 rounded-sm bg-black/70 px-1.5 text-chalk"
+            ? cn(
+                "bottom-1 left-1 rounded-sm bg-black/70 px-1.5",
+                badView ? "text-warn" : "text-chalk",
+              )
             : "inset-0 grid place-content-center px-2 text-center text-muted",
         )}
       >

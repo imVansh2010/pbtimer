@@ -7,8 +7,9 @@ import { FRAME, type Picture } from "../lib/reading/image";
 import { readCube, type CubeSight } from "../lib/reading/readCube";
 import { ScrambleCheck } from "../lib/reading/scrambleCheck";
 import { SolveReading } from "../lib/reading/solveReading";
+import { brightnessOf, ViewCheck, type View } from "../lib/reading/viewCheck";
 import { loadModels, type Models } from "./models";
-import type { FromReader, ToReader } from "./readerMessages";
+import type { FromReader, FromSolver, ToReader } from "./readerMessages";
 
 const say = (message: FromReader) => self.postMessage(message);
 
@@ -18,6 +19,11 @@ const STUCK_MS = 15_000;
 let models: Models | null = null;
 const attempts = new Map<number, SolveReading>();
 let check: { scramble: string; judge: ScrambleCheck } | null = null;
+/** Frames closer together than this look the same, so they don't get a vote each. */
+const VOTE_GAP_MS = 200;
+let lastVote = 0;
+const viewCheck = new ViewCheck();
+let view: View | null = null;
 let glancing = false;
 
 const canvas = new OffscreenCanvas(FRAME.width, FRAME.height);
@@ -46,6 +52,13 @@ function withinTime<T>(work: Promise<T>): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
+function watch(sight: CubeSight, picture: Picture) {
+  const next = viewCheck.add(sight, brightnessOf(picture));
+  if (next === view) return;
+  view = next;
+  say({ type: "view", view });
+}
+
 async function look(picture: Picture): Promise<CubeSight> {
   const using = models!;
   if (using.backend === "wasm") return readCube(picture, using.corners, using.faces);
@@ -59,6 +72,13 @@ async function look(picture: Picture): Promise<CubeSight> {
     return readCube(picture, models!.corners, models!.faces);
   }
 }
+
+const solver = new Worker(new URL("./solver.worker.ts", import.meta.url), { type: "module" });
+solver.onmessage = ({ data }: MessageEvent<FromSolver>) => say(data);
+solver.onerror = (event) => {
+  console.error("Finding the turns of a solve failed.", event.message);
+  say({ type: "failed" });
+};
 
 /** Everything runs in the order it arrived. */
 let line: Promise<void> = start().catch((error: unknown) => {
@@ -92,9 +112,12 @@ self.onmessage = ({ data }: MessageEvent<ToReader>) => {
       const picture = pixelsOf(data.frame);
       queue(async () => {
         glancing = false;
-        if (!check) return;
-        const verdict = check.judge.add(await look(picture));
-        say({ type: "scramble", scramble: check.scramble, verdict });
+        const sight = await look(picture);
+        watch(sight, picture);
+        const now = performance.now();
+        if (!check || now - lastVote < VOTE_GAP_MS) return;
+        lastVote = now;
+        say({ type: "scramble", scramble: check.scramble, verdict: check.judge.add(sight) });
       });
       break;
     }
@@ -106,7 +129,11 @@ self.onmessage = ({ data }: MessageEvent<ToReader>) => {
       queue(async () => {
         // A cancelled attempt has nobody waiting for it.
         const reading = attempts.get(data.attempt);
-        if (reading) reading.add(data.ms, await look(picture));
+        if (reading) {
+          const sight = await look(picture);
+          reading.add(data.ms, sight);
+          if (data.watch) watch(sight, picture);
+        }
         say({ type: "read" });
       });
       break;
@@ -116,8 +143,8 @@ self.onmessage = ({ data }: MessageEvent<ToReader>) => {
         const reading = attempts.get(data.attempt);
         attempts.delete(data.attempt);
         if (!reading) return;
-        const outcome = reading.finish(data.startedAt, data.solveMs);
-        say({ type: "done", solveId: data.solveId, outcome });
+        const recorded = reading.recorded(data.startedAt, data.solveMs);
+        solver.postMessage({ solveId: data.solveId, recorded });
       });
       break;
     case "discard":

@@ -9,10 +9,9 @@ import type { Solve } from "../../lib/types";
 interface AnalysisPanelProps {
   solves: Solve[];
   cameraOn: boolean;
-  /** A filmed solve whose phases aren't marked yet. */
-  pendingId: string | null;
   onEnableCamera: () => void;
   onReview: (id: string) => void;
+  onSample: () => void;
   disabled?: boolean;
 }
 
@@ -20,9 +19,9 @@ interface AnalysisPanelProps {
 export const AnalysisPanel = memo(function AnalysisPanel({
   solves,
   cameraOn,
-  pendingId,
   onEnableCamera,
   onReview,
+  onSample,
   disabled = false,
 }: AnalysisPanelProps) {
   const summary = useMemo(() => summarize(solves), [solves]);
@@ -95,16 +94,7 @@ export const AnalysisPanel = memo(function AnalysisPanel({
         </p>
       ) : null}
 
-      {pendingId ? (
-        <Button
-          variant="primary"
-          className="mt-3 w-full"
-          onClick={() => onReview(pendingId)}
-          disabled={disabled}
-        >
-          Analyze your last solve
-        </Button>
-      ) : !cameraOn ? (
+      {!cameraOn ? (
         <Button
           variant="primary"
           className="mt-3 w-full"
@@ -114,6 +104,11 @@ export const AnalysisPanel = memo(function AnalysisPanel({
           Turn on camera
         </Button>
       ) : null}
+      {summary ? null : (
+        <Button variant="ghost" className="mt-2 w-full" onClick={onSample} disabled={disabled}>
+          See a sample solve
+        </Button>
+      )}
     </section>
   );
 });

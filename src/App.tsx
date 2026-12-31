@@ -38,16 +38,18 @@ import { readStore, STORAGE_KEYS, writeStore } from "./lib/storage";
 import { readSettings } from "./lib/settings";
 import { applyAccent } from "./lib/accents";
 import { cn } from "./lib/cn";
-import type { PuzzleId, Session, Settings } from "./lib/types";
+import type { PuzzleId, Session, Settings, Solve } from "./lib/types";
 import { ResultBar } from "./features/timer/ResultBar";
 import { AnalysisPanel } from "./features/analysis/AnalysisPanel";
 import { useCamera } from "./vision/useCamera";
 import { useReader } from "./vision/useReader";
 import { useRecorder } from "./vision/useRecorder";
-import { notesFor } from "./analysis/readerText";
+import { canMarkByHand, notesFor } from "./analysis/readerText";
+import { compareEach } from "./analysis/report";
 import type { Outcome } from "./lib/reading/solveReading";
 
 const ReviewScreen = lazy(() => import("./features/review/ReviewScreen"));
+const SampleReview = lazy(() => import("./features/review/SampleReview"));
 
 type DialogId = "settings" | "stats" | "export" | "help" | null;
 
@@ -116,6 +118,10 @@ export default function App() {
     open: false,
   });
   const openReview = useCallback((id: string) => setReview({ id, open: true }), []);
+  /** Loaded once it is asked for, and kept so the dialog can play its exit. */
+  const [sample, setSample] = useState<"unused" | "open" | "closed">("unused");
+  const openSample = useCallback(() => setSample("open"), []);
+  const closeSample = useCallback(() => setSample("closed"), []);
   const closeReview = useCallback(() => setReview((r) => ({ ...r, open: false })), []);
 
   /**
@@ -123,7 +129,7 @@ export default function App() {
    * to type on, so the option is ignored there.
    */
   const typedMode = settings.typeInTime && !touch;
-  const modalOpen = dialog !== null || confirmation !== null || review.open;
+  const modalOpen = dialog !== null || confirmation !== null || review.open || sample === "open";
 
   // Only 3×3 solves are analyzed, and a typed time has nothing to film.
   const cameraOn = settings.camera && puzzle === "333" && !typedMode;
@@ -201,6 +207,21 @@ export default function App() {
   useEffect(() => {
     if (review.open && !reviewSolve) closeReview();
   }, [review.open, reviewSolve, closeReview]);
+  const outcomeOf = (id: string) => (lastRead?.solveId === id ? lastRead.outcome : null);
+  const canMark = (id: string) =>
+    canMarkByHand({
+      filmed: clip?.solveId === id,
+      reading: reader.readingId === id,
+      outcome: outcomeOf(id),
+    });
+  function notesOf(solve: Solve) {
+    const outcome = outcomeOf(solve.id);
+    const marked = (solve.analysis?.splits.length ?? 0) > 0;
+    if (outcome) return notesFor(outcome, marked);
+    return canMark(solve.id) && !marked
+      ? ["The camera didn't read this solve, so it has no splits."]
+      : [];
+  }
   // The solve on the digits, if there is anything to review about it.
   const settled = store.settledSolve;
   const resultSolve =
@@ -216,15 +237,7 @@ export default function App() {
 
   // The camera is only for 3×3 solves timed here, so the panel follows suit.
   const analyzing = puzzle === "333" && !typedMode;
-  // Only while the filmed solve is still the newest one here.
-  const last = sessionSolves[0];
-  const pendingId =
-    last &&
-    last.id === clip?.solveId &&
-    last.id !== reader.readingId &&
-    !last.analysis?.splits.length
-      ? last.id
-      : null;
+  const compared = useMemo(() => compareEach(solves), [solves]);
   const enableCamera = useCallback(() => setSettings((s) => ({ ...s, camera: true })), []);
 
   useEffect(() => {
@@ -404,7 +417,8 @@ export default function App() {
                 saving={resultSolve.id === recorder.savingId}
                 reading={resultSolve.id === reader.readingId}
                 slow={reader.state === "slow"}
-                notes={resultSolve.id === lastRead?.solveId ? notesFor(lastRead.outcome) : []}
+                notes={notesOf(resultSolve)}
+                canMark={canMark(resultSolve.id)}
                 onReview={() => openReview(resultSolve.id)}
               />
             ) : null
@@ -425,9 +439,9 @@ export default function App() {
             <AnalysisPanel
               solves={solves}
               cameraOn={settings.camera}
-              pendingId={pendingId}
               onEnableCamera={enableCamera}
               onReview={openReview}
+              onSample={openSample}
               disabled={running}
             />
           ) : null}
@@ -443,6 +457,7 @@ export default function App() {
 
           <SolveList
             solves={sessionSolves}
+            compared={compared}
             onPenalty={applyPenalty}
             onDelete={deleteSolve}
             onDeleteMany={deleteSolves}
@@ -463,11 +478,19 @@ export default function App() {
             solve={reviewSolve}
             solves={solves}
             clip={clip?.solveId === reviewSolve.id ? clip : null}
+            reading={reader.readingId === reviewSolve.id}
+            canMark={canMark(reviewSolve.id)}
             onChange={store.setAnalysis}
             onClose={closeReview}
           />
         </Suspense>
       ) : null}
+
+      {sample === "unused" ? null : (
+        <Suspense fallback={null}>
+          <SampleReview open={sample === "open"} onClose={closeSample} />
+        </Suspense>
+      )}
 
       <SettingsDialog
         open={dialog === "settings"}

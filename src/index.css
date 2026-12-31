@@ -240,6 +240,17 @@
     background-color: color-mix(in oklab, var(--color-chalk) 25%, var(--color-ink-950));
   }
 
+  /* Dark enough for white text on top. */
+  .change-faster {
+    background-color: color-mix(in oklab, var(--color-good) 48%, var(--color-ink-950));
+  }
+  .change-same {
+    background-color: color-mix(in oklab, var(--color-warn) 48%, var(--color-ink-950));
+  }
+  .change-slower {
+    background-color: color-mix(in oklab, var(--color-bad) 55%, var(--color-ink-950));
+  }
+
   .hatched {
     background-image: repeating-linear-gradient(
       45deg,

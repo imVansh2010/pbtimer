@@ -171,6 +171,8 @@ export function TimerStage({
               // The digits glide, not jump, when the camera changes the rows.
               "grid grid-cols-1 transition-[grid-template-rows] duration-600 ease-[cubic-bezier(0.45,0,0.2,1)]",
               camera ? "grid-rows-[3fr_auto_4fr]" : "grid-rows-[7fr_auto_8fr]",
+              // On a phone the result and the preview share the last row, one above the other.
+              camera !== null && Boolean(result) && "max-sm:grid-rows-[3fr_auto_minmax(19rem,4fr)]",
             ),
       )}
     >

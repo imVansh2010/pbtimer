@@ -11,7 +11,7 @@ export const FACES: readonly FaceKey[] = ["U", "R", "F", "D", "L", "B"];
 /** `state[sticker]` is the index into `FACES` of the colour showing there. */
 export type CubeState = Uint8Array;
 
-type Vec = readonly [number, number, number];
+export type Vec = readonly [number, number, number];
 type Axis = 0 | 1 | 2;
 
 /** Outward normal and in-plane axes of each face, matching the unfolded net. */
@@ -77,6 +77,33 @@ const AXES: Record<FaceKey, { axis: Axis; sign: 1 | -1 }> = {
 /** Slices and rotations turn in the direction of one face. */
 const FOLLOWS: Record<string, FaceKey> = { M: "L", E: "D", S: "F", x: "R", y: "U", z: "F" };
 
+/** Which way a layer turns, and which pieces are in it. */
+export interface Layer {
+  axis: Axis;
+  /** The direction of one clockwise quarter turn about that axis. */
+  dir: 1 | -1;
+  has: (pos: Vec) => boolean;
+}
+
+function layerOf(size: number, name: string): Layer | null {
+  const lower = name.toUpperCase() as FaceKey;
+  const face = FOLLOWS[name] ?? (name[0] === name[0]!.toLowerCase() ? lower : (name[0] as FaceKey));
+  const rotation = name === "x" || name === "y" || name === "z";
+  const slice = name === "M" || name === "E" || name === "S";
+  const wide = !rotation && !slice && (name.endsWith("w") || name !== name.toUpperCase());
+  // A 2×2 has no layers inside its two faces.
+  if ((slice || wide) && size < 3) return null;
+
+  const { axis, sign } = AXES[face];
+  const has = (pos: Vec) => {
+    if (rotation) return true;
+    const depth = pos[axis] * sign;
+    if (slice) return depth === 0;
+    return depth >= (wide ? size - 3 : size - 1);
+  };
+  return { axis, dir: sign === 1 ? -1 : 1, has };
+}
+
 interface Move {
   /** `next[target[i]] = state[i]` for one clockwise quarter turn. */
   target: Uint8Array;
@@ -90,26 +117,14 @@ function permutation(size: number, name: string): Uint8Array | null {
   const cached = permutations.get(id);
   if (cached) return cached;
 
-  const lower = name.toUpperCase() as FaceKey;
-  const face = FOLLOWS[name] ?? (name[0] === name[0]!.toLowerCase() ? lower : (name[0] as FaceKey));
-  const rotation = name === "x" || name === "y" || name === "z";
-  const slice = name === "M" || name === "E" || name === "S";
-  const wide = !rotation && !slice && (name.endsWith("w") || name !== name.toUpperCase());
-  // A 2×2 has no layers inside its two faces.
-  if ((slice || wide) && size < 3) return null;
-
-  const { axis, sign } = AXES[face];
-  const inLayer = (depth: number) => {
-    if (rotation) return true;
-    if (slice) return depth === 0;
-    return depth >= (wide ? size - 3 : size - 1);
-  };
+  const layer = layerOf(size, name);
+  if (!layer) return null;
+  const { axis, dir, has } = layer;
 
   const stickers = stickersOf(size);
   const index = new Map(stickers.map((sticker, i) => [stickerKey(sticker), i]));
-  const dir = sign === 1 ? -1 : 1;
   const target = Uint8Array.from(stickers, (sticker, i) => {
-    if (!inLayer(sticker.pos[axis] * sign)) return i;
+    if (!has(sticker.pos)) return i;
     const moved = {
       pos: rotate(sticker.pos, axis, dir),
       normal: rotate(sticker.normal, axis, dir),
@@ -130,6 +145,15 @@ function parseMove(size: number, token: string): Move | null {
   if (!target) return null;
   const suffix = match[2];
   return { target, turns: suffix?.startsWith("2") ? 2 : suffix === "'" ? 3 : 1 };
+}
+
+/** The layer a 3×3 move turns, and by how much, for drawing it partway. */
+export function turningOf(token: string): (Layer & { angle: number }) | null {
+  const match = TOKEN.exec(token);
+  const layer = match && layerOf(3, match[1]!);
+  if (!layer) return null;
+  const quarters = match[2]?.startsWith("2") ? 2 : match[2] === "'" ? -1 : 1;
+  return { ...layer, angle: (quarters * layer.dir * Math.PI) / 2 };
 }
 
 export function solvedState(size: number): CubeState {

@@ -4,11 +4,14 @@ import { cn } from "../lib/cn";
 import { effectiveMs } from "../lib/stats";
 import { fitDigits } from "../lib/fit";
 import { formatDateTime, formatTime } from "../lib/format";
+import type { Comparison } from "../analysis/compare";
 import type { Penalty, Solve } from "../lib/types";
 import { PhaseBar } from "../features/review/PhaseBar";
 
 interface SolveListProps {
   solves: Solve[];
+  /** How the phases of each solve compared with the usual, by solve id. */
+  compared: Map<string, Comparison[]>;
   onPenalty: (id: string, penalty: Penalty) => void;
   onDelete: (id: string) => void;
   onDeleteMany: (ids: string[]) => void;
@@ -23,6 +26,7 @@ interface SolveListProps {
 
 export const SolveList = memo(function SolveList({
   solves,
+  compared,
   onPenalty,
   onDelete,
   onDeleteMany,
@@ -155,6 +159,7 @@ export const SolveList = memo(function SolveList({
             const isPlus2 = solve.penalty === "plus2";
             const isDnf = solve.penalty === "dnf";
             const checked = selected.has(solve.id);
+            const usual = compared.get(solve.id);
             const open = selecting ? checked : expanded === solve.id;
             const showScramble = !selecting && expanded === solve.id;
             // With a mouse, row actions wait for the row to be pointed at, tabbed
@@ -241,9 +246,10 @@ export const SolveList = memo(function SolveList({
                         +2
                       </span>
                     ) : null}
-                    {solve.analysis ? (
+                    {solve.analysis && usual ? (
                       <PhaseBar
-                        analysis={solve.analysis}
+                        splits={solve.analysis.splits}
+                        usual={usual}
                         solveMs={solve.ms}
                         className="ml-auto w-20 min-w-0 shrink"
                       />

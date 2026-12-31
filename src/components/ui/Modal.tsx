@@ -11,21 +11,16 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "md" | "lg" | "xl" | "full";
-  /** `lg` is for the one dialog with a tab strip under the title. */
-  titleSize?: "md" | "lg";
+  /** As tall as the window allows on a desktop, whatever is inside. */
+  fill?: boolean;
 }
-
-const titleSizes = {
-  md: "text-[16px] sm:text-[18px]",
-  lg: "text-[16px] sm:text-[18px]",
-};
 
 const widths = {
   sm: "sm:max-w-sm",
   md: "sm:max-w-lg",
   lg: "sm:max-w-xl",
   xl: "sm:max-w-3xl",
-  full: "max-w-[1100px]",
+  full: "max-w-[1240px]",
 };
 
 const FOCUSABLE =
@@ -66,7 +61,7 @@ export function Modal({
   children,
   footer,
   size = "md",
-  titleSize = "md",
+  fill = false,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -181,6 +176,7 @@ export function Modal({
         // Phone sheets keep a margin on every side: edge-to-edge they read as
         // too wide, and the bottom inset has to clear the home indicator.
         "fixed inset-0 z-50 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6",
+        fill && "lg:p-3",
         exiting && "pointer-events-none",
       )}
     >
@@ -203,21 +199,29 @@ export function Modal({
           // Slightly shorter than a desktop dialog on a phone: the viewport is
           // shorter, and a sheet that nearly fills it leaves no sense of the
           // page behind it.
-          "max-h-[88svh] sm:max-h-[92dvh]",
+          "max-h-[88svh]",
+          fill ? "sm:max-lg:max-h-[92dvh] lg:h-[56rem] lg:max-h-full" : "sm:max-h-[92dvh]",
           exiting ? "animate-panel-out" : "animate-panel-in",
           widths[size],
         )}
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b-2 border-white/[0.13] px-4 py-3 sm:px-6">
-          <div className="min-w-0">
+          <div className={cn("min-w-0", size === "full" && "sm:flex sm:items-baseline sm:gap-3")}>
             <h2
               id={titleId}
-              className={cn("font-semibold tracking-[-0.01em] text-chalk", titleSizes[titleSize])}
+              className="text-[16px] font-semibold tracking-[-0.01em] text-chalk sm:text-[18px]"
             >
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-[13px] leading-4 text-faint sm:text-[14px]">{description}</p>
+              <p
+                className={cn(
+                  "mt-1 text-[13px] leading-4 text-faint sm:text-[14px]",
+                  size === "full" && "sm:mt-0",
+                )}
+              >
+                {description}
+              </p>
             ) : null}
           </div>
           <button
@@ -230,7 +234,14 @@ export function Modal({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-6">{children}</div>
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto px-4 py-4",
+            size === "full" ? "sm:px-6 lg:py-2.5" : "sm:px-7 sm:py-6",
+          )}
+        >
+          {children}
+        </div>
 
         {footer ? (
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-white/[0.13] px-4 py-3 sm:px-7 sm:py-4">

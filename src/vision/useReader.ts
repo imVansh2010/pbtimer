@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FRAME } from "../lib/reading/image";
 import type { Outcome } from "../lib/reading/solveReading";
 import type { Verdict } from "../lib/reading/scrambleCheck";
+import type { View } from "../lib/reading/viewCheck";
 import type { FromReader, ToReader } from "./readerMessages";
 
 export type ReaderState =
@@ -22,7 +23,7 @@ const SLOW_MS = 40;
 const TOO_SLOW_MS = 300;
 
 /** Gaps between frames. A 60 fps camera gives twice what tracking needs. */
-const GAP_MS = { glance: 250, inspection: 100, solve: 28 };
+const GAP_MS = { glance: 100, slowGlance: 250, inspection: 100, solve: 28 };
 /** Frames allowed to wait, about 150 MB. Past this every other one is skipped. */
 const MAX_WAITING = 450;
 /** Frames show up a little after they were filmed, so wait for the last ones. */
@@ -53,6 +54,8 @@ interface ReaderOptions {
 export function useReader({ stream, scramble, attempting, running, onRead }: ReaderOptions) {
   const [state, setState] = useState<ReaderState>("off");
   const [verdict, setVerdict] = useState<{ scramble: string; verdict: Verdict } | null>(null);
+  /** Whether a cube is in the picture. Null until the reader can say. */
+  const [view, setView] = useState<View | null>(null);
   /** The solve being read, after it ended. */
   const [readingId, setReadingId] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -63,9 +66,9 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
   /** The attempt whose last frames are still coming in. */
   const tail = useRef<number | null>(null);
   const attemptCount = useRef(0);
-  const live = useRef({ scramble, running, onRead });
+  const live = useRef({ scramble, running, onRead, slow: false });
   useEffect(() => {
-    live.current = { scramble, running, onRead };
+    live.current = { scramble, running, onRead, slow: state === "slow" };
   });
 
   const send = useCallback((message: ToReader, transfer: Transferable[] = []) => {
@@ -86,6 +89,7 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
       return;
     }
     setState("loading");
+    setView(null);
     const reader = new Worker(new URL("./reader.worker.ts", import.meta.url), { type: "module" });
     worker.current = reader;
     waiting.current = 0;
@@ -96,6 +100,7 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
       worker.current = null;
       attempt.current = null;
       setReadingId(null);
+      setView(null);
       setState("failed");
     };
     reader.onerror = (event) => {
@@ -111,6 +116,9 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
           break;
         case "failed":
           fail();
+          break;
+        case "view":
+          setView(data.view);
           break;
         case "scramble":
           setVerdict((old) =>
@@ -173,7 +181,9 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
       const target = attempt.current ?? tail.current;
       const gap =
         target === null
-          ? GAP_MS.glance
+          ? live.current.slow
+            ? GAP_MS.slowGlance
+            : GAP_MS.glance
           : live.current.running || attempt.current === null
             ? GAP_MS.solve
             : GAP_MS.inspection;
@@ -190,6 +200,7 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
       const width = Math.min(w, (h * FRAME.width) / FRAME.height);
       const height = Math.min(h, (w * FRAME.height) / FRAME.width);
       if (target !== null) waiting.current += 1;
+      const watch = attempt.current !== null && !live.current.running;
       createImageBitmap(video, (w - width) / 2, (h - height) / 2, width, height, {
         resizeWidth: FRAME.width,
         resizeHeight: FRAME.height,
@@ -200,7 +211,7 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
           send(
             target === null
               ? { type: "glance", frame }
-              : { type: "frame", attempt: target, ms, frame },
+              : { type: "frame", attempt: target, ms, watch, frame },
             [frame],
           );
         },
@@ -237,6 +248,7 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
     state: wanted ? state : ("off" as const),
     /** What the camera makes of the current scramble. Null while it can't tell. */
     scramble: verdict?.scramble === scramble ? verdict.verdict : null,
+    view: wanted ? view : null,
     readingId,
     finish,
     retry,

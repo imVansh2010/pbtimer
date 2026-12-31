@@ -58,7 +58,7 @@ type TabId = (typeof TABS)[number]["id"];
 export function HelpDialog({ open, onClose }: HelpDialogProps) {
   const [tab, setTab] = useState<TabId>("basics");
   return (
-    <Modal open={open} onClose={onClose} title="How pbtimer works" size="lg" titleSize="lg">
+    <Modal open={open} onClose={onClose} title="How pbtimer works" size="lg">
       {/* A scroll container clips at its padding edge, and the focus ring is
           drawn outside the tab, so the strip keeps 6px of padding on every side.
           The negative margins put the row back where it was. */}
@@ -214,12 +214,26 @@ export function HelpDialog({ open, onClose }: HelpDialogProps) {
                 little longer to show up.
               </p>
               <p>
-                If it can't follow a solve, press{" "}
-                <strong className="font-medium text-chalk-dim">Analyze this solve</strong> and mark
-                it yourself. Move the video to your first turn, the end of the cross, F2L and OLL,
-                and your last turn, and press <kbd className="kbd">M</kbd> at each. Press{" "}
-                <kbd className="kbd">P</kbd> where a pause starts and again where it ends. Drag the
-                handles under the timeline to adjust.
+                After three solves on camera, each one is compared with your usual. Red means you
+                lost time there, green means you gained some, and yellow is about the same. If a
+                split looks off, drag its handle under the timeline.
+              </p>
+              <p>
+                A review also shows how long you paused, how many turns you made and your turns per
+                second (TPS) in each phase. The turns are read from the video, so a count can be off
+                by a few.
+              </p>
+              <p>
+                pbtimer names your OLL and PLL too. Statistics has a{" "}
+                <strong className="font-medium text-chalk-dim">Cases</strong> tab with your usual
+                time for each one, slowest first.
+              </p>
+              <p>
+                If it couldn't read a solve at all, a{" "}
+                <strong className="font-medium text-chalk-dim">Mark it yourself</strong> button
+                shows up instead. Move the video to your first turn, the end of the cross, F2L and
+                OLL, and your last turn, and press <kbd className="kbd">M</kbd> at each. Press{" "}
+                <kbd className="kbd">P</kbd> where a pause starts and again where it ends.
               </p>
               <p>
                 In review, <kbd className="kbd">space</kbd> plays, the arrow keys step one frame and

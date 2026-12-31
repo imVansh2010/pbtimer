@@ -2,6 +2,7 @@
  * Phases are stored as four back-to-back splits, and edited as the five times
  * between them: first turn, end of cross, end of F2L, end of OLL, last turn.
  */
+import { isCaseId } from "../lib/cases";
 import type { Analysis, Pause, Phase, Split } from "../lib/types";
 
 export const PHASES: readonly Phase[] = ["cross", "f2l", "oll", "pll"];
@@ -75,10 +76,22 @@ export function addPause(pauses: Pause[], a: number, b: number): Pause[] {
 const isTime = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
+function sanitizeCases(value: unknown): Analysis["cases"] | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { oll, pll } = value as { oll?: unknown; pll?: unknown };
+  const cases = {
+    ...(isCaseId("oll", oll) ? { oll } : {}),
+    ...(isCaseId("pll", pll) ? { pll } : {}),
+  };
+  return Object.keys(cases).length > 0 ? cases : null;
+}
+
+const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
+
 /** Reads stored or imported analysis; anything that doesn't add up is dropped. */
 export function sanitizeAnalysis(value: unknown): Analysis | null {
   if (typeof value !== "object" || value === null) return null;
-  const input = value as { splits?: unknown; pauses?: unknown };
+  const input = value as { splits?: unknown; pauses?: unknown; turns?: unknown; cases?: unknown };
 
   const rawSplits = Array.isArray(input.splits) ? (input.splits as Partial<Split>[]) : [];
   let previousEnd = 0;
@@ -108,5 +121,15 @@ export function sanitizeAnalysis(value: unknown): Analysis | null {
     .map(({ startMs, endMs }) => ({ startMs, endMs }));
 
   const complete = splits.length === PHASES.length ? splits : [];
-  return complete.length > 0 || pauses.length > 0 ? { splits: complete, pauses } : null;
+  if (complete.length === 0 && pauses.length === 0) return null;
+  if (complete.length === 0) return { splits: [], pauses };
+
+  const cases = sanitizeCases(input.cases);
+  const turns = Array.isArray(input.turns) ? (input.turns as number[]) : [];
+  return {
+    splits: complete,
+    pauses,
+    ...(turns.length === PHASES.length && turns.every(isCount) ? { turns } : {}),
+    ...(cases ? { cases } : {}),
+  };
 }

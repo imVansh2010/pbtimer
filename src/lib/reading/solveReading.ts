@@ -1,9 +1,10 @@
 /** Everything the camera saw of one attempt, and what it adds up to once the timer stops. */
 import type { Analysis } from "../types";
 import { ColorSamples, compareColors, idsOf, viewsOf, type Lab } from "./colors";
-import { pausesOf, phaseTimesOf } from "./phases";
+import { casesOf, pausesOf, phaseTimesOf, turnCounts } from "./phases";
 import type { CubeSight } from "./readCube";
-import { trackSolve, type Look, type Slip } from "./track";
+import { MIN_FIT, trackSolve, type Look, type Slip } from "./track";
+import { showsCube } from "./viewCheck";
 
 /** Why there are no splits. */
 export type Problem =
@@ -11,6 +12,8 @@ export type Problem =
   | "unseen"
   /** The turns couldn't be followed to a solved cube. */
   | "lost"
+  /** The cube wasn't solved when the timer stopped. */
+  | "unfinished"
   /** Solved, but not by cross, F2L, OLL and PLL. */
   | "other-method";
 
@@ -21,13 +24,17 @@ export interface Outcome {
   slip: Slip | null;
 }
 
-/** Frames where fewer corners agree than this have no cube in them. */
-const MIN_CORNERS = 4;
-const MIN_SURE = 0.6;
+/** One solve's frames, ready to be explained. Plain data, so it can go to another thread. */
+export interface Recorded {
+  looks: Look[];
+  /** The share of frames that show the cube. */
+  seen: number;
+  scramble: string | null;
+  solveMs: number;
+}
+
 /** The share of frames that must show the cube. */
 const MIN_SEEN = 0.6;
-/** Tracks that never reach the scramble need this fit. Real ones get 15 or more, made-up ones under 13. */
-const MIN_FIT = 14;
 /** Enough inspection frames to know the colors. Later ones add nothing. */
 const COLOR_FRAMES = 40;
 /** Hands and cube are already moving as the timer starts, and still are as it stops. */
@@ -56,54 +63,62 @@ export class SolveReading {
     this.looks.push({
       ms,
       logits: compareColors(sight.logits, sight.pixels, this.colors),
-      seen: sight.agreeing >= MIN_CORNERS && sight.sure >= MIN_SURE,
+      seen: showsCube(sight),
     });
   }
 
-  finish(startedAt: number, solveMs: number): Outcome {
+  /** The frames of the solve itself, timed from its start. */
+  recorded(startedAt: number, solveMs: number): Recorded {
     const looks = this.looks
       .map((look) => ({ ...look, ms: look.ms - startedAt }))
       .filter(({ ms }) => ms > -BEFORE_MS && ms < solveMs + AFTER_MS);
-    const nothing = (problem: Problem, slip: Slip | null = null): Outcome => ({
-      analysis: null,
-      problem,
-      slip,
-    });
-
-    const seen = looks.filter((look) => look.seen).length;
-    if (looks.length < 10 || seen < looks.length * MIN_SEEN) return nothing("unseen");
-    const track = trackSolve(looks, this.scramble);
-    if (!track || (track.from === "unknown" && track.fit < MIN_FIT)) return nothing("lost");
-
-    const clamp = (ms: number) => Math.round(Math.min(solveMs, Math.max(0, ms)));
-    const pauses = pausesOf(track)
-      .map(({ startMs, endMs }) => ({ startMs: clamp(startMs), endMs: clamp(endMs) }))
-      .filter(({ startMs, endMs }) => endMs > startMs);
-    const times = phaseTimesOf(track);
-    if (!times) {
-      return {
-        analysis: pauses.length > 0 ? { splits: [], pauses } : null,
-        problem: "other-method",
-        slip: track.slip,
-      };
-    }
-
-    // Without the scramble at the other end, the splits are drawn as unsure.
-    const confidence = track.from === "unknown" ? 0.5 : 0.9;
-    const marks = [times.firstTurn, times.cross, times.f2l, times.oll, times.solved].map(clamp);
     return {
-      analysis: {
-        splits: (["cross", "f2l", "oll", "pll"] as const).map((phase, i) => ({
-          phase,
-          startMs: marks[i]!,
-          endMs: marks[i + 1]!,
-          confidence,
-          edited: false,
-        })),
-        pauses,
-      },
-      problem: null,
+      looks: looks.map(({ ms, logits }) => ({ ms, logits })),
+      seen: looks.filter((look) => look.seen).length / looks.length,
+      scramble: this.scramble,
+      solveMs,
+    };
+  }
+}
+
+/** Turns a recorded solve into splits and pauses, or the reason there are none. Takes up to a few seconds. */
+export function explain({ looks, seen, scramble, solveMs }: Recorded): Outcome {
+  const nothing = (problem: Problem): Outcome => ({ analysis: null, problem, slip: null });
+  if (looks.length < 10 || seen < MIN_SEEN) return nothing("unseen");
+  const track = trackSolve(looks, scramble);
+  if (track && !track.finished) return nothing("unfinished");
+  if (!track || (track.from === "unknown" && track.fit < MIN_FIT)) return nothing("lost");
+
+  const clamp = (ms: number) => Math.round(Math.min(solveMs, Math.max(0, ms)));
+  const pauses = pausesOf(track)
+    .map(({ startMs, endMs }) => ({ startMs: clamp(startMs), endMs: clamp(endMs) }))
+    .filter(({ startMs, endMs }) => endMs > startMs);
+  const times = phaseTimesOf(track);
+  if (!times) {
+    return {
+      analysis: pauses.length > 0 ? { splits: [], pauses } : null,
+      problem: "other-method",
       slip: track.slip,
     };
   }
+
+  // Without the scramble at the other end, the splits are drawn as unsure.
+  const confidence = track.from === "unknown" ? 0.5 : 0.9;
+  const marks = [times.firstTurn, times.cross, times.f2l, times.oll, times.solved].map(clamp);
+  return {
+    analysis: {
+      splits: (["cross", "f2l", "oll", "pll"] as const).map((phase, i) => ({
+        phase,
+        startMs: marks[i]!,
+        endMs: marks[i + 1]!,
+        confidence,
+        edited: false,
+      })),
+      pauses,
+      turns: turnCounts(track, times),
+      cases: casesOf(times),
+    },
+    problem: null,
+    slip: track.slip,
+  };
 }

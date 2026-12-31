@@ -1,5 +1,6 @@
 /** Turns a tracked solve into the four phases and its pauses. */
-import { applyMoves, FACES, type FaceKey } from "../cube";
+import { caseOf } from "../cases";
+import { applyMoves, FACES, type CubeState, type FaceKey } from "../cube";
 import { phaseProgress } from "../cubePhases";
 import type { Track } from "./track";
 
@@ -12,6 +13,8 @@ export interface PhaseTimes {
   solved: number;
   /** The side the cross was built on. */
   crossOn: FaceKey;
+  /** The cube as OLL began and as PLL began. */
+  before: { oll: CubeState; pll: CubeState };
 }
 
 /** Turning the whole cube is part of looking at it, not of solving it. */
@@ -23,16 +26,31 @@ function timesFor(track: Track, crossOn: FaceKey): PhaseTimes | null {
   let cross: number | null = null;
   let f2l: number | null = null;
   let oll: number | null = null;
+  const before: Partial<PhaseTimes["before"]> = {};
   for (const { ms, move } of track.turns) {
     state = applyMoves(state, move)!;
     if (!isRotation(move)) firstTurn ??= ms;
     const now = phaseProgress(state, crossOn);
     if (now.cross) cross ??= ms;
-    if (now.cross && now.pairs === 4) f2l ??= ms;
-    if (now.oll) oll ??= ms;
+    if (now.cross && now.pairs === 4) {
+      f2l ??= ms;
+      before.oll ??= state;
+    }
+    if (now.oll) {
+      oll ??= ms;
+      before.pll ??= state;
+    }
     if (now.solved && firstTurn !== null) {
       // The phases always finish in this order, so each is known by now.
-      return { firstTurn, cross: cross ?? ms, f2l: f2l ?? ms, oll: oll ?? ms, solved: ms, crossOn };
+      return {
+        firstTurn,
+        cross: cross ?? ms,
+        f2l: f2l ?? ms,
+        oll: oll ?? ms,
+        solved: ms,
+        crossOn,
+        before: { oll: before.oll ?? state, pll: before.pll ?? state },
+      };
     }
   }
   return null;
@@ -53,7 +71,7 @@ export function phaseTimesOf(track: Track): PhaseTimes | null {
 }
 
 /** Gaps between turns longer than this were spent thinking or looking. */
-export const PAUSE_MS = 600;
+const PAUSE_MS = 600;
 
 export function pausesOf(track: Track): Array<{ startMs: number; endMs: number }> {
   const turns = track.turns.filter((turn) => !isRotation(turn.move));
@@ -61,4 +79,20 @@ export function pausesOf(track: Track): Array<{ startMs: number; endMs: number }
     const startMs = turns[i]!.ms;
     return turn.ms - startMs >= PAUSE_MS ? [{ startMs, endMs: turn.ms }] : [];
   });
+}
+
+/** Turns in each phase. Turning the whole cube doesn't count, and a slice counts as one. */
+export function turnCounts(track: Track, times: PhaseTimes): number[] {
+  const turns = track.turns.filter((turn) => !isRotation(turn.move));
+  const ends = [times.cross, times.f2l, times.oll, times.solved];
+  return ends.map(
+    (end, i) => turns.filter(({ ms }) => ms <= end && ms > (ends[i - 1] ?? -Infinity)).length,
+  );
+}
+
+/** The last-layer cases the solve ran into. */
+export function casesOf({ before, crossOn }: PhaseTimes): { oll?: string; pll?: string } {
+  const oll = caseOf("oll", before.oll, crossOn);
+  const pll = caseOf("pll", before.pll, crossOn);
+  return { ...(oll ? { oll } : {}), ...(pll ? { pll } : {}) };
 }

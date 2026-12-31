@@ -96,7 +96,7 @@ export function SettingsDialog({
   const accent = accentById(settings.accent);
 
   return (
-    <Modal open={open} onClose={onClose} title="Settings" size="md" titleSize="lg">
+    <Modal open={open} onClose={onClose} title="Settings" size="md">
       <Tabs
         id="settings"
         label="Settings sections"
@@ -169,7 +169,7 @@ export function SettingsDialog({
             ) : null}
             <Toggle
               label="Camera review"
-              description="Records your 3×3 solves so you can mark each phase and see where the time went. Only the last video is kept, on this device. Put the cube in frame with yellow on top."
+              description="Films your 3×3 solves and finds your cross, F2L, OLL and PLL times. Only the last video is kept, on this device. Put the cube in frame with yellow on top."
               checked={settings.camera}
               onChange={(camera) => onChange({ camera })}
             />

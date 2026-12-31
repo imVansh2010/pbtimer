@@ -19,12 +19,14 @@ import {
 import { PUZZLES } from "../../lib/puzzles";
 import { solvesOfSession } from "../../lib/sessions";
 import { DistributionChart, TrendChart } from "../charts";
+import { CaseList } from "../../features/review/CaseList";
 import { PhaseChart } from "../../features/review/PhaseChart";
 import type { PuzzleId, Session, Solve } from "../../lib/types";
 
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "charts", label: "Charts" },
+  { id: "cases", label: "Cases" },
   { id: "sessions", label: "Sessions" },
 ] as const;
 
@@ -60,7 +62,7 @@ export function StatsDialog({ open, onClose, ...content }: StatsDialogProps) {
   const [scope, setScope] = useState<Scope>("session");
 
   return (
-    <Modal open={open} onClose={onClose} title="Statistics" size="xl" titleSize="lg">
+    <Modal open={open} onClose={onClose} title="Statistics" size="xl">
       <StatsContent {...content} tab={tab} setTab={setTab} scope={scope} setScope={setScope} />
     </Modal>
   );
@@ -81,6 +83,9 @@ function StatsContent({
   onDeleteSession,
   onRenameSession,
 }: StatsContentProps) {
+  // Only 3×3 solves are read by the camera, so only they have cases.
+  const tabs = puzzle === "333" ? TABS : TABS.filter((entry) => entry.id !== "cases");
+  const shownTab = tabs.some((entry) => entry.id === tab) ? tab : "overview";
   // With no session yet there is nothing to narrow down to.
   const shownScope: Scope = activeSession ? scope : "all";
   const scoped = useMemo(
@@ -97,14 +102,14 @@ function StatsContent({
         <Tabs
           id="stats"
           label="Statistics sections"
-          tabs={TABS}
-          value={tab}
+          tabs={tabs}
+          value={shownTab}
           onChange={setTab}
           className="min-w-56"
           tabClassName="text-[14px] sm:text-[14px]"
         />
 
-        {tab === "sessions" ? (
+        {shownTab === "sessions" ? (
           <Button variant="default" size="sm" onClick={onNewSession}>
             <Plus className="size-3.5" aria-hidden="true" />
             New session
@@ -123,13 +128,13 @@ function StatsContent({
       </div>
 
       <div
-        key={tab}
+        key={shownTab}
         role="tabpanel"
-        id={`stats-panel-${tab}`}
-        aria-labelledby={`stats-tab-${tab}`}
+        id={`stats-panel-${shownTab}`}
+        aria-labelledby={`stats-tab-${shownTab}`}
         className="animate-fade-in sm:min-h-[380px]"
       >
-        {tab === "sessions" ? (
+        {shownTab === "sessions" ? (
           <SessionBrowser
             sessions={sessions}
             solves={solves}
@@ -142,8 +147,10 @@ function StatsContent({
           <p className="py-16 text-center text-[14px] text-faint sm:text-[14.5px]">
             No solves here yet.
           </p>
-        ) : tab === "overview" ? (
+        ) : shownTab === "overview" ? (
           <Overview solves={scoped} />
+        ) : shownTab === "cases" ? (
+          <CaseList solves={scoped} />
         ) : (
           <Charts solves={scoped} />
         )}

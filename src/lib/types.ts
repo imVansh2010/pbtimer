@@ -23,6 +23,10 @@ export interface Analysis {
   /** Empty, or all four phases in order. */
   splits: Split[];
   pauses: Pause[];
+  /** Turns made in each phase, as read from the video. Gone once a split is moved by hand. */
+  turns?: number[];
+  /** Which last-layer cases came up, by the ids in `lib/cases`. */
+  cases?: { oll?: string; pll?: string };
 }
 
 export interface Solve {
