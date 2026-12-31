@@ -21,6 +21,8 @@ export function PhaseTable({ report, solveMs }: { report: Report; solveMs: numbe
   const counted = phases.every((phase) => phase.turns !== null);
   const sum = (of: (phase: (typeof phases)[number]) => number) =>
     phases.reduce((all, phase) => all + of(phase), 0);
+  // Before there is a usual, each phase's part of the solve says the most.
+  const share = (ms: number) => `${Math.round((ms / solveMs) * 100)}%`;
   const turns = sum((phase) => phase.turns ?? 0);
 
   const rows = [
@@ -58,14 +60,16 @@ export function PhaseTable({ report, solveMs }: { report: Report; solveMs: numbe
               <Head>Usual</Head>
               <Head>Change</Head>
             </>
-          ) : null}
+          ) : (
+            <Head>Share</Head>
+          )}
           <Head className="max-sm:hidden">Paused</Head>
           {counted ? (
             <>
-              <Head>Turns</Head>
+              <Head>Est. turns</Head>
               <Head>
                 <abbr title="Turns per second" className="no-underline">
-                  TPS
+                  Est. TPS
                 </abbr>
               </Head>
             </>
@@ -77,7 +81,7 @@ export function PhaseTable({ report, solveMs }: { report: Report; solveMs: numbe
           <tr key={name} className="border-t border-white/[0.13] [&>td]:pl-2 [&>td]:text-right">
             <th
               scope="row"
-              className="py-1 text-left leading-5 font-sans font-normal whitespace-nowrap"
+              className="py-1 tall:py-1.5 text-left leading-5 font-sans font-normal whitespace-nowrap"
             >
               <span
                 className={cn("mr-2 inline-block size-2 rounded-sm", fill)}
@@ -93,7 +97,9 @@ export function PhaseTable({ report, solveMs }: { report: Report; solveMs: numbe
                   {usual ? changeText(usual) : null}
                 </td>
               </>
-            ) : null}
+            ) : (
+              <td className="text-faint">{fill ? share(ms) : null}</td>
+            )}
             <td className="text-faint max-sm:hidden">{seconds(pauseMs)}</td>
             {counted ? (
               <>

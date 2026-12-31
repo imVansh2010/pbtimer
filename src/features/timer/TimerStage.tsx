@@ -33,7 +33,7 @@ interface TimerStageProps {
   deleted: boolean;
   showNet: boolean;
   onToggleNet: () => void;
-  /** An attempt is in progress, so everything but the digits steps back. */
+  /** An attempt is in progress, so everything but the digits and the preview steps back. */
   focusing: boolean;
   touch: boolean;
   typedMode: boolean;
@@ -77,6 +77,8 @@ export function TimerStage({
   // With the camera on, the preview has the corner unless the net is asked for.
   const [netOverCamera, setNetOverCamera] = useState(false);
   const netShown = camera ? netAvailable && netOverCamera : showNet;
+  /** You can keep an eye on the preview while solving. The net only helps before that. */
+  const previewStays = focusing && camera !== null && !netShown;
   const toggleLabel = netShown ? "Hide cube state" : "Show cube state";
 
   // The typed-time field is the timer, so it holds focus unless a dialog owns
@@ -199,7 +201,7 @@ export function TimerStage({
           for its half, that row grows to fit it and pushes the digits down
           instead of letting them land behind the text.
 
-          Once an attempt starts, everything but the digits disappears and
+          Once an attempt starts, only the digits and the preview stay, and
           the stage turns into one flexible cell, so the digits are centred
           no matter how long the scramble is. */}
       <div
@@ -247,8 +249,10 @@ export function TimerStage({
 
       <div
         className={cn(
-          "relative col-start-1 row-start-3 items-center self-end pb-2 sm:pb-5",
-          focusing ? "hidden" : "flex flex-col",
+          "col-start-1 row-start-3 items-center self-end pb-2 sm:pb-5",
+          // Out of the flow while solving, so the preview stays put and the digits still centre.
+          previewStays ? "absolute inset-x-0 bottom-0" : "relative",
+          focusing && !previewStays ? "hidden" : "flex flex-col",
         )}
       >
         {/* Above the hint on phones, anchored to the bottom corner on wider
@@ -265,7 +269,7 @@ export function TimerStage({
                 {netAvailable ? (
                   <Segmented
                     label="Corner view"
-                    className="pointer-events-auto"
+                    className={cn("pointer-events-auto", focusing && "invisible")}
                     value={netShown ? "cube" : "camera"}
                     onChange={(view) => setNetOverCamera(view === "cube")}
                     options={[
@@ -277,7 +281,13 @@ export function TimerStage({
                 {netShown ? (
                   <CubeNet scramble={scramble} puzzle={puzzle} />
                 ) : (
-                  <CameraTile camera={camera} reader={reader} compact={result !== null} />
+                  <CameraTile
+                    camera={camera}
+                    reader={reader}
+                    compact={result !== null}
+                    attempting={focusing}
+                    running={timer.status === "running"}
+                  />
                 )}
               </div>
             ) : (
@@ -324,6 +334,7 @@ export function TimerStage({
             "hidden h-5 items-center gap-2 text-[12px] text-faint transition-opacity duration-200 sm:flex",
             // The preview has the left corner, so the hint moves out of its way.
             camera && "@min-[700px]:mr-4 @min-[700px]:self-end",
+            focusing && "invisible",
           )}
         >
           {touch ? null : typedMode ? (

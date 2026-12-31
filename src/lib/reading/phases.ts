@@ -2,6 +2,7 @@
 import { caseOf } from "../cases";
 import { applyMoves, FACES, type CubeState, type FaceKey } from "../cube";
 import { phaseProgress } from "../cubePhases";
+import { realTurns } from "./countTurns";
 import type { Track } from "./track";
 
 export interface PhaseTimes {
@@ -81,12 +82,12 @@ export function pausesOf(track: Track): Array<{ startMs: number; endMs: number }
   });
 }
 
-/** Turns in each phase. Turning the whole cube doesn't count, and a slice counts as one. */
+/** About how many turns each phase took. */
 export function turnCounts(track: Track, times: PhaseTimes): number[] {
-  const turns = track.turns.filter((turn) => !isRotation(turn.move));
+  const turns = realTurns(track.turns);
   const ends = [times.cross, times.f2l, times.oll, times.solved];
   return ends.map(
-    (end, i) => turns.filter(({ ms }) => ms <= end && ms > (ends[i - 1] ?? -Infinity)).length,
+    (end, i) => turns.filter((ms) => ms <= end && ms > (ends[i - 1] ?? -Infinity)).length,
   );
 }
 

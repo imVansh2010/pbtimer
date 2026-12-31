@@ -20,16 +20,24 @@ const VIEW_PROBLEMS: Record<Exclude<View, "cube">, string> = {
   none: "No cube in view",
 };
 
+const TONES = { good: "text-good", warn: "text-warn", plain: "text-chalk" };
+
+interface Status {
+  text: string;
+  tone: keyof typeof TONES;
+}
+
 /** With a working camera, the line is about reading the cube. */
-function readerStatus({ state, scramble, view }: Reader): string {
-  if (state === "loading") return "Loading the cube reader";
-  if (state === "unsupported") return "This browser can't find splits.";
-  if (state === "too-slow") return "This computer is too slow to find splits.";
-  if (state === "failed") return "The cube reader stopped working.";
-  if (view && view !== "cube") return VIEW_PROBLEMS[view];
-  if (scramble === "matches") return "Scramble matches";
-  if (scramble === "slip") return "One move off the scramble";
-  return view ? "Cube in view" : STATUS.ready;
+function readerStatus({ state, scramble, view }: Reader): Status {
+  const plain = (text: string): Status => ({ text, tone: "plain" });
+  if (state === "loading") return plain("Loading the cube reader");
+  if (state === "unsupported") return plain("This browser can't find splits.");
+  if (state === "too-slow") return plain("This computer is too slow to find splits.");
+  if (state === "failed") return plain("The cube reader stopped working.");
+  if (view && view !== "cube") return { text: VIEW_PROBLEMS[view], tone: "warn" };
+  if (scramble === "matches") return { text: "Scramble matches", tone: "good" };
+  if (scramble === "slip") return { text: "One move off the scramble", tone: "warn" };
+  return view ? { text: "Cube in view", tone: "good" } : plain(STATUS.ready);
 }
 
 /** The live preview, mirrored like any webcam view. The recording is not. */
@@ -37,16 +45,23 @@ export function CameraTile({
   camera,
   reader,
   compact,
+  attempting,
+  running,
 }: {
   camera: Camera;
   reader: Reader;
   /** A result is under the time, so the preview gives it room. */
   compact: boolean;
+  /** Taps go through it, so one here still works the timer. */
+  attempting: boolean;
+  /** The view isn't checked during the solve itself, so there is no news to show. */
+  running: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const { state, stream, retry } = camera;
   const broken = state !== "ready" && state !== "starting" && state !== "off";
-  const badView = state === "ready" && reader.view !== null && reader.view !== "cube";
+  const status: Status =
+    state === "ready" ? readerStatus(reader) : { text: STATUS[state], tone: "plain" };
   const readerFailed = state === "ready" && reader.state === "failed";
 
   useEffect(() => {
@@ -56,7 +71,8 @@ export function CameraTile({
   return (
     <div
       className={cn(
-        "pointer-events-auto relative aspect-video overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-500 ease-in-out",
+        !attempting && "pointer-events-auto",
+        "relative aspect-video overflow-hidden rounded-lg bg-ink-850 transition-[width] duration-500 ease-in-out",
         compact
           ? "w-32 @min-[700px]:w-[min(24rem,42svh,max(11rem,50cqw-12rem))]"
           : "w-44 @min-[700px]:w-[min(24rem,42svh)]",
@@ -76,15 +92,13 @@ export function CameraTile({
         role="status"
         className={cn(
           "absolute text-[12px] leading-4",
+          running && state === "ready" && !readerFailed && "invisible",
           stream
-            ? cn(
-                "bottom-1 left-1 rounded-sm bg-black/70 px-1.5",
-                badView ? "text-warn" : "text-chalk",
-              )
+            ? cn("bottom-1 left-1 rounded-sm bg-black/70 px-1.5", TONES[status.tone])
             : "inset-0 grid place-content-center px-2 text-center text-muted",
         )}
       >
-        {state === "ready" ? readerStatus(reader) : STATUS[state]}
+        {status.text}
         {broken || readerFailed ? (
           <button
             type="button"

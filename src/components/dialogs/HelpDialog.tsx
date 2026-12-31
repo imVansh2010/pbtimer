@@ -219,9 +219,10 @@ export function HelpDialog({ open, onClose }: HelpDialogProps) {
                 split looks off, drag its handle under the timeline.
               </p>
               <p>
-                A review also shows how long you paused, how many turns you made and your turns per
-                second (TPS) in each phase. The turns are read from the video, so a count can be off
-                by a few.
+                A review also shows how long you paused, about how many turns you made and your
+                turns per second (TPS) in each phase. Both are estimates, because the turns are read
+                from the video and a count can be off by a few. A half turn like R2 counts as one,
+                and turning the whole cube doesn't count.
               </p>
               <p>
                 pbtimer names your OLL and PLL too. Statistics has a{" "}

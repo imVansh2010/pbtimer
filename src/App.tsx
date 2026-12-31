@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { BarChart3, HelpCircle, Settings as SettingsIcon } from "lucide-react";
+import { CameraInfo } from "./features/timer/CameraInfo";
 import { CameraSwitch } from "./features/timer/CameraSwitch";
 import { Wordmark } from "./components/Wordmark";
 import { PuzzleSelect } from "./components/PuzzleSelect";
@@ -366,11 +367,13 @@ export default function App() {
         />
         <div className="ml-auto flex items-center gap-0.5">
           {analyzing ? (
-            <CameraSwitch
-              on={settings.camera}
-              state={camera.state}
-              onToggle={() => updateSettings({ camera: !settings.camera })}
-            />
+            <CameraInfo hidden={focusing}>
+              <CameraSwitch
+                on={settings.camera}
+                state={camera.state}
+                onToggle={() => updateSettings({ camera: !settings.camera })}
+              />
+            </CameraInfo>
           ) : null}
           <IconButton label="Statistics" onClick={() => openDialog("stats")} disabled={running}>
             <BarChart3 className="size-4" aria-hidden="true" />

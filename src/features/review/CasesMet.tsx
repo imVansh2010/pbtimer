@@ -11,11 +11,11 @@ export function CasesMet({ solve, solves }: { solve: Solve; solves: Solve[] }) {
   if (met.length === 0) return null;
   return (
     <section>
-      <h3 className="eyebrow mb-1.5">Last layer</h3>
-      <ul className="space-y-1.5">
+      <h3 className="eyebrow mb-1.5 tall:mb-2.5">Last layer</h3>
+      <ul className="space-y-1.5 tall:space-y-3">
         {met.map(({ phase, id, ms, before, usual }) => (
           <li key={phase} className="flex items-center gap-3">
-            <CaseDiagram phase={phase} id={id} className="size-9" />
+            <CaseDiagram phase={phase} id={id} className="size-9 tall:size-12" />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-[14px] text-chalk">
                 {caseName(phase, id)}

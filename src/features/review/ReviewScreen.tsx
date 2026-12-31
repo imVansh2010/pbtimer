@@ -18,6 +18,7 @@ import { addPause, MARK_LABELS, splitsFromMarks } from "../../analysis/splits";
 import { Button, IconButton } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import { Segmented } from "../../components/ui/Segmented";
+import { cn } from "../../lib/cn";
 import { formatDateTime, formatTime } from "../../lib/format";
 import { NO_SCRAMBLE } from "../../lib/solve";
 import { effectiveMs } from "../../lib/stats";
@@ -52,7 +53,7 @@ interface ReviewScreenProps {
 }
 
 export default function ReviewScreen(props: ReviewScreenProps) {
-  const { open, solve, clip, replay, description, onClose } = props;
+  const { open, solve, description, onClose } = props;
   return (
     <Modal
       open={open}
@@ -60,8 +61,6 @@ export default function ReviewScreen(props: ReviewScreenProps) {
       title={formatTime(effectiveMs(solve))}
       description={description ?? formatDateTime(solve.date)}
       size="full"
-      // The video grows into whatever height is left. Without one there's nothing to fill it.
-      fill={clip !== null || replay !== undefined}
     >
       <Review {...props} />
     </Modal>
@@ -209,10 +208,16 @@ function Review({ solve, solves, clip, reading, canMark, replay, onChange }: Rev
   };
 
   return (
-    <div className="grid gap-5 lg:min-h-full lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-6">
-      <div className="flex min-w-0 flex-col gap-3">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-6 tall:lg:gap-8">
+      <div className="flex min-w-0 flex-col gap-3 tall:lg:gap-4">
         {playable ? (
-          <div className="relative aspect-video max-h-[46svh] w-full lg:aspect-auto lg:max-h-none lg:min-h-48 lg:flex-1">
+          // Its own shape, unless a short window needs the height for what's underneath.
+          <div
+            className={cn(
+              "relative aspect-video max-h-[46svh] w-full lg:min-h-48",
+              canMark ? "lg:max-h-[calc(100dvh-28rem)]" : "lg:max-h-[calc(100dvh-21rem)]",
+            )}
+          >
             {clip ? (
               <video
                 ref={attach}
@@ -379,7 +384,11 @@ function Review({ solve, solves, clip, reading, canMark, replay, onChange }: Rev
         {playable ? null : <CasesMet solve={solve} solves={solves} />}
       </div>
 
-      <aside className="min-w-0 space-y-4" aria-label="What this solve shows">
+      <aside
+        // Spread out, so it ends level with the video side.
+        className="flex min-w-0 flex-col gap-3 tall:gap-6 lg:justify-between"
+        aria-label="What this solve shows"
+      >
         {report && report.phases.length > 0 ? (
           <section>
             <h3 className="text-[15px] leading-5 text-chalk">{total ?? "Time per phase"}</h3>
@@ -392,21 +401,24 @@ function Review({ solve, solves, clip, reading, canMark, replay, onChange }: Rev
               </p>
             )}
             {fastest ? <p className="mt-0.5 text-[14px] leading-5 text-good">{fastest}</p> : null}
-            <div className="mt-2">
+            <div className="mt-2 tall:mt-4">
               <PhaseTable report={report} solveMs={solve.ms} />
             </div>
-            <p className="mt-1.5 text-[12.5px] leading-[1.125rem] text-faint">
+            <p className="mt-1.5 tall:mt-3 text-[12.5px] leading-[1.125rem] text-faint">
               {report.hasUsual
                 ? `Your usual is the median of your last ${report.reviewed} solves with splits. `
                 : ""}
               First turn {seconds(report.startDelayMs!)} after the start, timer stopped{" "}
               {seconds(report.stopDelayMs!)} after the last turn.
+              {report.phases.every((phase) => phase.turns !== null)
+                ? " Turns and TPS are estimates from the video."
+                : ""}
             </p>
           </section>
         ) : null}
 
         <section>
-          <h3 className="eyebrow mb-1.5">Where you lost time</h3>
+          <h3 className="eyebrow mb-1.5 tall:mb-2">Where you lost time</h3>
           {report && report.slowdowns.length > 0 ? (
             <ol className="divide-y divide-white/[0.13] border-y border-white/[0.13]">
               {report.slowdowns.map((slowdown) => (
@@ -414,7 +426,7 @@ function Review({ solve, solves, clip, reading, canMark, replay, onChange }: Rev
                   <button
                     type="button"
                     onClick={() => seek(slowdown.atMs)}
-                    className="w-full cursor-pointer py-1.5 text-left text-[14px] leading-5 pointer-coarse:py-3 text-chalk-dim transition-colors hover:text-accent"
+                    className="w-full cursor-pointer py-1 tall:py-2 text-left text-[14px] leading-5 pointer-coarse:py-3 text-chalk-dim transition-colors hover:text-accent"
                   >
                     {slowdown.text}
                   </button>

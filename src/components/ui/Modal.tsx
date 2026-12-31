@@ -11,8 +11,6 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "md" | "lg" | "xl" | "full";
-  /** As tall as the window allows on a desktop, whatever is inside. */
-  fill?: boolean;
 }
 
 const widths = {
@@ -61,7 +59,6 @@ export function Modal({
   children,
   footer,
   size = "md",
-  fill = false,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -176,7 +173,7 @@ export function Modal({
         // Phone sheets keep a margin on every side: edge-to-edge they read as
         // too wide, and the bottom inset has to clear the home indicator.
         "fixed inset-0 z-50 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6",
-        fill && "lg:p-3",
+        size === "full" && "lg:p-3",
         exiting && "pointer-events-none",
       )}
     >
@@ -200,7 +197,7 @@ export function Modal({
           // shorter, and a sheet that nearly fills it leaves no sense of the
           // page behind it.
           "max-h-[88svh]",
-          fill ? "sm:max-lg:max-h-[92dvh] lg:h-[56rem] lg:max-h-full" : "sm:max-h-[92dvh]",
+          size === "full" ? "sm:max-lg:max-h-[92dvh] lg:max-h-full" : "sm:max-h-[92dvh]",
           exiting ? "animate-panel-out" : "animate-panel-in",
           widths[size],
         )}
@@ -237,7 +234,7 @@ export function Modal({
         <div
           className={cn(
             "min-h-0 flex-1 overflow-y-auto px-4 py-4",
-            size === "full" ? "sm:px-6 lg:py-2.5" : "sm:px-7 sm:py-6",
+            size === "full" ? "sm:px-6 tall:lg:py-6" : "sm:px-7 sm:py-6",
           )}
         >
           {children}
