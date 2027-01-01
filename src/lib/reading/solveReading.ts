@@ -4,12 +4,14 @@ import { ColorSamples, compareColors, idsOf, viewsOf, type Lab } from "./colors"
 import { casesOf, pausesOf, phaseTimesOf, turnCounts } from "./phases";
 import type { CubeSight } from "./readCube";
 import { MIN_FIT, trackSolve, type Look, type Slip } from "./track";
-import { showsCube } from "./viewCheck";
+import { showsCube, showsOneSide } from "./viewCheck";
 
 /** Why there are no splits. */
 export type Problem =
   /** The cube was hidden, out of view or too dark for much of the solve. */
   | "unseen"
+  /** The camera mostly looked straight at one side, which hides too many turns. */
+  | "one-side"
   /** The turns couldn't be followed to a solved cube. */
   | "lost"
   /** The cube wasn't solved when the timer stopped. */
@@ -29,12 +31,16 @@ export interface Recorded {
   looks: Look[];
   /** The share of frames that show the cube. */
   seen: number;
+  /** The share of frames that show only one side of it. */
+  oneSide: number;
   scramble: string | null;
   solveMs: number;
 }
 
 /** The share of frames that must show the cube. */
 const MIN_SEEN = 0.6;
+/** Good angles stay under 0.2, and looking straight at the cube gives about 0.7. */
+const BAD_ANGLE = 0.45;
 /** Enough inspection frames to know the colors. Later ones add nothing. */
 const COLOR_FRAMES = 40;
 /** Hands and cube are already moving as the timer starts, and still are as it stops. */
@@ -42,7 +48,7 @@ const BEFORE_MS = 500;
 const AFTER_MS = 100;
 
 export class SolveReading {
-  private readonly looks: Array<Look & { seen: boolean }> = [];
+  private readonly looks: Array<Look & { seen: boolean; oneSide: boolean }> = [];
   private readonly samples = new ColorSamples();
   private readonly views: number[][] | null;
   private colorFrames = 0;
@@ -64,6 +70,7 @@ export class SolveReading {
       ms,
       logits: compareColors(sight.logits, sight.pixels, this.colors),
       seen: showsCube(sight),
+      oneSide: showsOneSide(sight),
     });
   }
 
@@ -75,6 +82,7 @@ export class SolveReading {
     return {
       looks: looks.map(({ ms, logits }) => ({ ms, logits })),
       seen: looks.filter((look) => look.seen).length / looks.length,
+      oneSide: looks.filter((look) => look.oneSide).length / looks.length,
       scramble: this.scramble,
       solveMs,
     };
@@ -82,10 +90,13 @@ export class SolveReading {
 }
 
 /** Turns a recorded solve into splits and pauses, or the reason there are none. Takes up to a few seconds. */
-export function explain({ looks, seen, scramble, solveMs }: Recorded): Outcome {
+export function explain({ looks, seen, oneSide, scramble, solveMs }: Recorded): Outcome {
   const nothing = (problem: Problem): Outcome => ({ analysis: null, problem, slip: null });
   if (looks.length < 10 || seen < MIN_SEEN) return nothing("unseen");
   const track = trackSolve(looks, scramble);
+  const connected = track !== null && track.from !== "unknown";
+  // From a bad angle a solve can still connect to its scramble. Short of that, the angle is the problem.
+  if (oneSide >= BAD_ANGLE && !connected) return nothing("one-side");
   if (track && !track.finished) return nothing("unfinished");
   if (!track || (track.from === "unknown" && track.fit < MIN_FIT)) return nothing("lost");
 

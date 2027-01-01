@@ -48,6 +48,15 @@ describe("SolveReading", () => {
     expect(finish(SCRAMBLE, []).problem).toBe("unseen");
   });
 
+  it("blames the angle only when the solve couldn't be followed", () => {
+    const reading = new SolveReading(SCRAMBLE);
+    for (const { ms, logits } of filmed()) reading.add(STARTED + ms, sightOf(idsOf(logits)));
+    const recorded = { ...reading.recorded(STARTED, SOLVE_MS), oneSide: 0.7 };
+    expect(explain(recorded).problem).toBeNull();
+    const blind = recorded.looks.map(({ ms, logits }) => ({ ms, logits: logits.map(() => 0) }));
+    expect(explain({ ...recorded, looks: blind }).problem).toBe("one-side");
+  });
+
   it("gives no splits when the solve stopped halfway", () => {
     const stopped = TIMES.f2l;
     const looks = filmed().filter(({ ms }) => ms <= stopped);

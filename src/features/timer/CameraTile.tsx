@@ -16,6 +16,7 @@ const STATUS: Record<CameraState, string> = {
 
 const VIEW_PROBLEMS: Record<Exclude<View, "cube">, string> = {
   "cut-off": "Cube partly out of view",
+  "one-side": "Only sees one side. Show the top and front.",
   dark: "Too dark to see the cube",
   none: "No cube in view",
 };

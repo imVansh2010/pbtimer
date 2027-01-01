@@ -55,7 +55,7 @@ function withinTime<T>(work: Promise<T>): Promise<T> {
 }
 
 function watch(sight: CubeSight, picture: Picture) {
-  const next = viewCheck.add(sight, brightnessOf(picture));
+  const next = viewCheck.add(sight, brightnessOf(picture), performance.now());
   if (next === view) return;
   view = next;
   say({ type: "view", view });

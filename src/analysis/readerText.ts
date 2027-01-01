@@ -6,6 +6,8 @@ import { SURE } from "./splits";
 const PROBLEMS: Record<Problem, string> = {
   unseen:
     "Couldn't see enough of the cube to find the splits. More light or a closer camera helps.",
+  "one-side":
+    "The camera mostly saw one side of the cube, so it missed turns. Put it higher and tilt it down until it sees the top and the front.",
   lost: "Couldn't follow this solve all the way to a solved cube, so it has no splits.",
   unfinished: "The cube didn't look solved when the timer stopped, so there are no splits.",
   "other-method": "This doesn't look like cross, F2L, OLL and PLL, so there are no splits.",
