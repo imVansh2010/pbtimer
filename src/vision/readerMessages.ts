@@ -2,9 +2,11 @@
 import type { Outcome } from "../lib/reading/solveReading";
 import type { Verdict } from "../lib/reading/scrambleCheck";
 import type { View } from "../lib/reading/viewCheck";
-import type { Backend } from "./models";
+import type { Backend, Mode } from "./models";
 
 export type ToReader =
+  /** Always the first message. */
+  | { type: "start"; mode: Mode }
   | { type: "scramble"; scramble: string }
   /** A frame from between solves, for checking the scramble and the view. */
   | { type: "glance"; frame: ImageBitmap }
@@ -19,7 +21,7 @@ export type FromSolver = { type: "done"; solveId: string; outcome: Outcome };
 
 export type FromReader =
   | { type: "ready"; backend: Backend; frameMs: number }
-  | { type: "failed" }
+  | { type: "failed"; reason: string }
   /** What the camera sees while no solve is running. Sent when it changes. */
   | { type: "view"; view: View | null }
   | { type: "scramble"; scramble: string; verdict: Verdict }

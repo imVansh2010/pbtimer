@@ -6,12 +6,14 @@
 import { FRAME, type Picture } from "../lib/reading/image";
 import { readCube, type CubeSight } from "../lib/reading/readCube";
 import { ScrambleCheck } from "../lib/reading/scrambleCheck";
-import { SolveReading } from "../lib/reading/solveReading";
+import { explain, SolveReading, type Recorded } from "../lib/reading/solveReading";
 import { brightnessOf, ViewCheck, type View } from "../lib/reading/viewCheck";
-import { loadModels, type Models } from "./models";
+import { loadModels, type Mode, type Models } from "./models";
 import type { FromReader, FromSolver, ToReader } from "./readerMessages";
 
 const say = (message: FromReader) => self.postMessage(message);
+const fail = (error: unknown) =>
+  say({ type: "failed", reason: error instanceof Error ? error.message : String(error) });
 
 /** A frame that takes this long means the graphics chip has hung. */
 const STUCK_MS = 15_000;
@@ -36,8 +38,8 @@ function pixelsOf(frame: ImageBitmap): Picture {
   return context.getImageData(0, 0, FRAME.width, FRAME.height);
 }
 
-async function start(only?: "wasm") {
-  models = await loadModels(only);
+async function start(mode: Mode) {
+  models = await loadModels(mode);
   say({ type: "ready", backend: models.backend, frameMs: models.frameMs });
 }
 
@@ -68,37 +70,66 @@ async function look(picture: Picture): Promise<CubeSight> {
     // Sleep, a driver update or another program can take the graphics chip away mid-solve.
     console.warn("Switching to the processor to read cubes.", error);
     using.release();
-    await start("wasm");
+    await start("processor");
     return readCube(picture, models!.corners, models!.faces);
   }
 }
 
-const solver = new Worker(new URL("./solver.worker.ts", import.meta.url), { type: "module" });
-solver.onmessage = ({ data }: MessageEvent<FromSolver>) => say(data);
-solver.onerror = (event) => {
-  console.error("Finding the turns of a solve failed.", event.message);
-  say({ type: "failed" });
-};
+/** Solves handed to the solver that it hasn't answered yet. */
+const unsolved = new Map<string, Recorded>();
+let solver: Worker | null = null;
+
+function solve(solveId: string, recorded: Recorded) {
+  if (solver) {
+    unsolved.set(solveId, recorded);
+    solver.postMessage({ solveId, recorded });
+  } else {
+    say({ type: "done", solveId, outcome: explain(recorded) });
+  }
+}
+
+/** Without its own thread the search still works. The camera's status just waits for it. */
+function solveHere(problem: string) {
+  console.warn("Finding turns on the reader's own thread.", problem);
+  solver?.terminate();
+  solver = null;
+  const left = [...unsolved];
+  unsolved.clear();
+  for (const [solveId, recorded] of left) solve(solveId, recorded);
+}
+
+try {
+  solver = new Worker(new URL("./solver.worker.ts", import.meta.url), { type: "module" });
+  solver.onmessage = ({ data }: MessageEvent<FromSolver>) => {
+    unsolved.delete(data.solveId);
+    say(data);
+  };
+  solver.onerror = (event) => solveHere(event.message);
+} catch (error) {
+  solveHere(String(error));
+}
 
 /** Everything runs in the order it arrived. */
-let line: Promise<void> = start().catch((error: unknown) => {
-  console.error("The cube reader didn't load.", error);
-  say({ type: "failed" });
-  throw error;
-});
+let line: Promise<void> = Promise.resolve();
+
+let broken = false;
 
 function queue(job: () => Promise<void> | void) {
   line = line.then(job);
   line.catch((error: unknown) => {
-    // Loading already reported itself.
-    if (!models) return;
+    // Everything behind a broken job fails with it, and one report is enough.
+    if (broken) return;
+    broken = true;
     console.error("The cube reader stopped.", error);
-    say({ type: "failed" });
+    fail(error);
   });
 }
 
 self.onmessage = ({ data }: MessageEvent<ToReader>) => {
   switch (data.type) {
+    case "start":
+      queue(() => start(data.mode));
+      break;
     case "scramble":
       queue(() => {
         const judge = data.scramble ? new ScrambleCheck(data.scramble) : null;
@@ -143,8 +174,7 @@ self.onmessage = ({ data }: MessageEvent<ToReader>) => {
         const reading = attempts.get(data.attempt);
         attempts.delete(data.attempt);
         if (!reading) return;
-        const recorded = reading.recorded(data.startedAt, data.solveMs);
-        solver.postMessage({ solveId: data.solveId, recorded });
+        solve(data.solveId, reading.recorded(data.startedAt, data.solveMs));
       });
       break;
     case "discard":

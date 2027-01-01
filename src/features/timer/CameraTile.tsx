@@ -108,6 +108,10 @@ export function CameraTile({
             Try again
           </button>
         ) : null}
+        {/* A phone has no console to look in, so the reason has to be on screen. */}
+        {readerFailed && reader.reason ? (
+          <span className="line-clamp-3 text-[11px] text-muted">{reader.reason}</span>
+        ) : null}
       </p>
     </div>
   );

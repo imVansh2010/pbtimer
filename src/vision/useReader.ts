@@ -3,6 +3,7 @@ import { FRAME } from "../lib/reading/image";
 import type { Outcome } from "../lib/reading/solveReading";
 import type { Verdict } from "../lib/reading/scrambleCheck";
 import type { View } from "../lib/reading/viewCheck";
+import type { Mode } from "./models";
 import type { FromReader, ToReader } from "./readerMessages";
 
 export type ReaderState =
@@ -28,6 +29,9 @@ const GAP_MS = { glance: 100, slowGlance: 250, inspection: 100, solve: 28 };
 const MAX_WAITING = 450;
 /** Frames show up a little after they were filmed, so wait for the last ones. */
 const TAIL_MS = 300;
+
+/** A reader that fails is started again in the next of these, with a clean slate. */
+const MODES: readonly Mode[] = ["best", "processor", "one-thread"];
 
 const supported = () =>
   typeof Worker !== "undefined" &&
@@ -58,7 +62,10 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
   const [view, setView] = useState<View | null>(null);
   /** The solve being read, after it ended. */
   const [readingId, setReadingId] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
+  /** Which start this is, and how it runs. `again` makes a new start of the same mode. */
+  const [start, setStart] = useState({ mode: 0, again: 0 });
+  /** What went wrong, in the browser's words. */
+  const [reason, setReason] = useState("");
 
   const worker = useRef<Worker | null>(null);
   const waiting = useRef(0);
@@ -94,18 +101,23 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
     worker.current = reader;
     waiting.current = 0;
 
-    const fail = () => {
+    const fail = (why: string) => {
       if (worker.current !== reader) return;
       reader.terminate();
       worker.current = null;
       attempt.current = null;
       setReadingId(null);
       setView(null);
+      if (start.mode + 1 < MODES.length) {
+        setStart({ ...start, mode: start.mode + 1 });
+        return;
+      }
+      setReason(why);
       setState("failed");
     };
     reader.onerror = (event) => {
       console.error("The cube reader crashed.", event.message);
-      fail();
+      fail(event.message);
     };
     reader.onmessage = ({ data }: MessageEvent<FromReader>) => {
       switch (data.type) {
@@ -115,7 +127,7 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
           );
           break;
         case "failed":
-          fail();
+          fail(data.reason);
           break;
         case "view":
           setView(data.view);
@@ -135,13 +147,14 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
           live.current.onRead(data.solveId, data.outcome);
       }
     };
+    reader.postMessage({ type: "start", mode: MODES[start.mode]! } satisfies ToReader);
     return () => {
       reader.terminate();
       if (worker.current === reader) worker.current = null;
       attempt.current = null;
       setReadingId(null);
     };
-  }, [started, tries]);
+  }, [started, start]);
 
   const reading = state === "ready" || state === "slow";
 
@@ -242,10 +255,11 @@ export function useReader({ stream, scramble, attempting, running, onRead }: Rea
     [send],
   );
 
-  const retry = useCallback(() => setTries((count) => count + 1), []);
+  const retry = useCallback(() => setStart(({ again }) => ({ mode: 0, again: again + 1 })), []);
 
   return {
     state: wanted ? state : ("off" as const),
+    reason,
     /** What the camera makes of the current scramble. Null while it can't tell. */
     scramble: verdict?.scramble === scramble ? verdict.verdict : null,
     view: wanted ? view : null,

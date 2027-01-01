@@ -6,8 +6,12 @@
 import type { InferenceSession, Tensor } from "onnxruntime-web";
 import { FACE_SIZE, FRAME } from "../lib/reading/image";
 import type { Net } from "../lib/reading/readCube";
+import { allowLessMemory } from "./sharedMemory";
 
 export type Backend = "webgpu" | "wasm";
+
+/** How to run the models, from fastest to most likely to work. */
+export type Mode = "best" | "processor" | "one-thread";
 
 export interface Models {
   backend: Backend;
@@ -25,12 +29,20 @@ const SHAPES = {
 } as const;
 
 /** Extra processor threads need special page headers. Without them this is 1. */
-const threads = () =>
-  self.crossOriginIsolated
+const threads = (mode: Mode) =>
+  mode !== "one-thread" && self.crossOriginIsolated
     ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) >> 1))
     : 1;
 
+/**
+ * Safari, and every browser on an iPhone. The graphics version of the engine
+ * eats memory there until the page dies (microsoft/onnxruntime issue 26827).
+ */
+const isSafari = () =>
+  /AppleWebKit/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent);
+
 async function hasGraphics(): Promise<boolean> {
+  if (isSafari()) return false;
   const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
   if (!gpu) return false;
   const adapter = (await gpu.requestAdapter().catch(() => null)) as {
@@ -63,13 +75,14 @@ const CLOSE = 0.2;
 async function open(
   backend: Backend,
   files: Record<keyof typeof FILES, Uint8Array>,
+  mode: Mode,
 ): Promise<Models> {
   const ort =
     backend === "webgpu"
       ? await import("onnxruntime-web/webgpu")
       : await import("onnxruntime-web/wasm");
   ort.env.logLevel = "error";
-  ort.env.wasm.numThreads = threads();
+  ort.env.wasm.numThreads = threads(mode);
   const sessions: InferenceSession[] = [];
   const release = () => sessions.forEach((session) => void session.release().catch(() => {}));
 
@@ -108,15 +121,15 @@ async function open(
   }
 }
 
-/** `only` skips the graphics chip after it has let us down. */
-export async function loadModels(only?: Backend): Promise<Models> {
+export async function loadModels(mode: Mode): Promise<Models> {
+  allowLessMemory(WebAssembly);
   const [corners, faces] = await Promise.all([download(FILES.corners), download(FILES.faces)]);
-  if (only !== "wasm" && (await hasGraphics())) {
+  if (mode === "best" && (await hasGraphics())) {
     try {
-      return await open("webgpu", { corners, faces });
+      return await open("webgpu", { corners, faces }, mode);
     } catch (error) {
       console.warn("Reading cubes on the processor instead of the graphics chip.", error);
     }
   }
-  return open("wasm", { corners, faces });
+  return open("wasm", { corners, faces }, mode);
 }
